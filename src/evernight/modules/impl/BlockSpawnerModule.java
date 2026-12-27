@@ -4,12 +4,15 @@ import arc.math.geom.Point2;
 import arc.struct.IntSet;
 import evernight.modules.api.BlockListSetting;
 import mindustry.Vars;
+import mindustry.game.Rules;
 import mindustry.game.Team;
 import mindustry.gen.Unit;
 import mindustry.world.Block;
 import mindustry.world.Build;
 import mindustry.world.Tile;
 import mindustry.world.blocks.ConstructBlock;
+import mindustry.world.blocks.storage.CoreBlock;
+import mindustry.world.meta.BuildVisibility;
 import java.util.List;
 
 import static mindustry.core.World.toTile;
@@ -18,7 +21,7 @@ public final class BlockSpawnerModule extends SpawnerModule<Block>{
     private static final int placementRadius = 8;
 
     public BlockSpawnerModule(){
-        super("Block Spawner", "Place selected blocks near the cursor in single player or as host.",
+        super("Block Spawner", "Place selected blocks and cores in single player or as host.",
             BlockListSetting.builder("evernight-block-spawner")
                 .name("Blocks")
                 .description("Choose blocks in placement order. Search by name or ID.")
@@ -40,8 +43,8 @@ public final class BlockSpawnerModule extends SpawnerModule<Block>{
     }
 
     private void place(Block type, Unit owner, float x, float y, int radius, IntSet placed){
-        if(type.isBanned() || !type.unlockedNowHost() || !type.isPlaceable() || !type.environmentBuildable()
-            || type.isOverPlacementLimit(owner.team)) return;
+        if(type.isBanned() || !type.environmentBuildable() || type.isOverPlacementLimit(owner.team)) return;
+        if(!(type instanceof CoreBlock) && (!type.unlockedNowHost() || !type.isPlaceable())) return;
 
         int tx = toTile(x - type.offset), ty = toTile(y - type.offset);
         byte rotation = type.rotate && Vars.control != null && Vars.control.input != null ? (byte)Vars.control.input.rotation : 0;
@@ -60,7 +63,7 @@ public final class BlockSpawnerModule extends SpawnerModule<Block>{
 
     private boolean tryPlace(Block type, Unit owner, int x, int y, byte rotation, IntSet placed){
         Team team = owner.team;
-        if(!Build.validPlace(type, team, x, y, rotation)) return false;
+        if(!validPlace(type, team, x, y, rotation)) return false;
         Tile tile = Vars.world.tile(x, y);
         if(placed != null){
             int offset = type.sizeOffset;
@@ -73,5 +76,20 @@ public final class BlockSpawnerModule extends SpawnerModule<Block>{
         }
         ConstructBlock.constructed(tile, type, owner, rotation, team, null);
         return true;
+    }
+
+    private boolean validPlace(Block type, Team team, int x, int y, int rotation){
+        if(!(type instanceof CoreBlock)) return Build.validPlace(type, team, x, y, rotation);
+
+        Rules rules = Vars.state.rules;
+        boolean original = rules.coreBuildAndConfig;
+        boolean revealed = type.buildVisibility == BuildVisibility.coreZoneOnly && rules.revealedBlocks.add(type);
+        rules.coreBuildAndConfig = true;
+        try{
+            return type.isPlaceable() && Build.validPlace(type, team, x, y, rotation);
+        }finally{
+            rules.coreBuildAndConfig = original;
+            if(revealed) rules.revealedBlocks.remove(type);
+        }
     }
 }

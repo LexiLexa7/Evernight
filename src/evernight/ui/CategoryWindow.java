@@ -15,6 +15,7 @@ import arc.util.Align;
 import evernight.modules.api.Category;
 import evernight.modules.api.Module;
 import evernight.modules.api.ModuleManager;
+import java.util.Comparator;
 
 public class CategoryWindow extends Table{
     private final Vec2 dragOffset = new Vec2();
@@ -63,7 +64,7 @@ public class CategoryWindow extends Table{
             UiTheme.panelBorder + UiTheme.contentInset);
 
         float width = UiTheme.panelWidth;
-        for(Module module : modules.modulesByCategory(category)){
+        for(Module module : modules.modulesByCategory(category).sort(Comparator.comparing(Module::name, String.CASE_INSENSITIVE_ORDER))){
             ModuleWidget widget = new ModuleWidget(module, openSettings);
             width = Math.max(width, widget.preferredWidth() / Scl.scl() + 2 * (UiTheme.panelBorder + UiTheme.contentInset));
             content.add(widget).growX().height(UiTheme.rowHeight)
