@@ -7,6 +7,7 @@ import arc.graphics.g2d.Lines;
 import arc.input.KeyCode;
 import arc.math.geom.Vec2;
 import arc.util.Log;
+import arc.util.Time;
 import evernight.modules.api.*;
 import evernight.modules.api.Module;
 import mindustry.Vars;
@@ -17,12 +18,21 @@ import java.util.List;
 
 abstract class SpawnerModule<T extends Content> extends Module{
     public enum Mode{Sequence, All}
+    public enum InputMode{Click, Hold}
+
+    private static final int defaultDelayMs = 100;
+    private static final int minDelayMs = 20;
+    private static final int maxDelayMs = 2000;
 
     private final ContentListSetting<T> types;
     private final EnumSetting<Mode> mode;
+    private final KeybindSetting triggerKey;
+    private final EnumSetting<InputMode> inputMode;
+    private final DoubleSetting delay;
     private final BooleanSetting marker;
     private final ColorSetting color;
     private int index;
+    private long nextRepeatAt;
 
     protected SpawnerModule(String name, String description, ContentListSetting.Builder<T, ?> builder){
         super(name, description, Category.EXPLOIT);
@@ -35,11 +45,26 @@ abstract class SpawnerModule<T extends Content> extends Module{
             .defaultValue(Mode.Sequence)
             .onChanged(value -> index = 0)
             .build());
-        spawn.add(KeybindSetting.builder(prefix + "trigger")
+        triggerKey = spawn.add(KeybindSetting.builder(prefix + "trigger")
             .name("Trigger")
             .description("Press this key or mouse button over the map to spawn in single player or as host.")
             .defaultValue(KeyCode.mouseLeft)
+            .onChanged(key -> nextRepeatAt = 0)
             .action(this::trigger)
+            .build());
+        inputMode = spawn.add(EnumSetting.<InputMode>builder(prefix + "input")
+            .name("Input")
+            .description("Click spawns once per press. Hold repeats while the trigger is held down.")
+            .defaultValue(InputMode.Click)
+            .onChanged(value -> nextRepeatAt = 0)
+            .build());
+        delay = spawn.add(DoubleSetting.builder(prefix + "delay")
+            .name("Delay (ms)")
+            .description("Time in milliseconds between spawns while holding the trigger.")
+            .defaultValue(defaultDelayMs)
+            .range(minDelayMs, maxDelayMs)
+            .step(1)
+            .visible(() -> inputMode.get() == InputMode.Hold)
             .build());
         SettingGroup visual = group("Visual");
         marker = visual.add(BooleanSetting.builder(prefix + "marker")
@@ -62,6 +87,7 @@ abstract class SpawnerModule<T extends Content> extends Module{
     }
 
     private void trigger(){
+        nextRepeatAt = 0;
         if(!ready()) return;
         Vec2 target = Core.input.mouseWorld();
         float x = target.x, y = target.y;
@@ -72,6 +98,7 @@ abstract class SpawnerModule<T extends Content> extends Module{
             if(Vars.ui != null) Vars.ui.showInfoFade("Select a type in " + name + ".");
             return;
         }
+        if(inputMode.get() == InputMode.Hold) nextRepeatAt = Time.millis() + delay.intValue();
         int count = mode.get() == Mode.All ? selected.size() : 1;
         for(int i = 0; i < count; i++){
             T type = selected.get(index % selected.size());
@@ -88,10 +115,24 @@ abstract class SpawnerModule<T extends Content> extends Module{
     protected abstract void spawn(T type, Unit owner, float x, float y);
 
     @Override
-    public void onUpdate(){}
+    public void onUpdate(){
+        if(nextRepeatAt == 0) return;
+        KeyCode key = triggerKey.get();
+        if(!Core.input.keyDown(key) || Core.input.keyTap(key) || !ready()){
+            nextRepeatAt = 0;
+        }else if(Time.millis() >= nextRepeatAt){
+            trigger();
+        }
+    }
+
+    @Override
+    public void onDisable(){
+        nextRepeatAt = 0;
+    }
 
     @Override
     protected void onReset(){
+        nextRepeatAt = 0;
         index = 0;
         types.refresh();
     }
