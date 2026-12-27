@@ -157,6 +157,11 @@ public class HudController{
         if(!Core.input.keyTap(menuBind) || Core.scene.hasField()) return;
 
         Dialog active = Core.scene.getDialog();
+        if(settingsWindow != null && active != null && (active instanceof ContentPicker || active == Vars.ui.picker)){
+            active.hide(null);
+            closeGui();
+            return;
+        }
         boolean ours = active == gui || (settingsWindow != null && active == settingsWindow);
 
         if(ours){
@@ -187,14 +192,32 @@ public class HudController{
 
         @Override
         public float getPrefWidth(){
-            return UiTheme.scl(UiTheme.panelWidth);
+            float width = UiTheme.scl(UiTheme.panelWidth);
+            for(int i = 0; i < panels.size; i++) width = Math.max(width, panels.get(i).getWidth());
+            return width;
         }
 
         private int columns(){
             float width = (parent == null ? Core.scene.getWidth() : parent.getWidth()) - UiTheme.scl(UiTheme.panelBorder);
             float gap = UiTheme.scl(UiTheme.menuSpacing);
-            int count = (int)((width + gap) / (getPrefWidth() + gap));
-            return Math.max(1, Math.min(panels.size, count));
+            for(int count = panels.size; count > 1; count--){
+                boolean fits = true;
+                for(int start = 0; start < panels.size; start += count){
+                    if(rowWidth(start, count, gap) > width){
+                        fits = false;
+                        break;
+                    }
+                }
+                if(fits) return count;
+            }
+            return 1;
+        }
+
+        private float rowWidth(int start, int columns, float gap){
+            int count = Math.min(columns, panels.size - start);
+            float width = (count - 1) * gap;
+            for(int i = 0; i < count; i++) width += panels.get(start + i).getWidth();
+            return width;
         }
 
         private float rowHeight(int start, int columns){
@@ -223,11 +246,11 @@ public class HudController{
             float top = getHeight() - UiTheme.scl(UiTheme.menuMargin);
             for(int start = 0; start < panels.size; start += cols){
                 int count = Math.min(cols, panels.size - start);
-                float left = (getWidth() - count * getPrefWidth() - (count - 1) * gap) / 2f;
+                float left = (getWidth() - rowWidth(start, count, gap)) / 2f;
                 for(int i = 0; i < count; i++){
                     CategoryWindow panel = panels.get(start + i);
                     panel.place(left, top - panel.getHeight(), cols != lastColumns);
-                    left += getPrefWidth() + gap;
+                    left += panel.getWidth() + gap;
                 }
                 top -= rowHeight(start, cols) + gap;
             }

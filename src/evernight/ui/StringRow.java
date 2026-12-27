@@ -17,6 +17,7 @@ public class StringRow extends SettingRow{
 
         int maxLength = setting.maxLength() > 0 ? setting.maxLength() : Integer.MAX_VALUE;
         field = new TextField(setting.get(), UiTheme.fieldStyle());
+        field.setMessageText(setting.placeholder());
         field.setMaxLength(maxLength);
         field.setAlignment(Align.left);
         field.changed(() -> setting.set(field.getText()));

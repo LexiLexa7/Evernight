@@ -20,6 +20,7 @@ public class SpamModule extends Module{
         .name("Text")
         .description("Leave blank to repeat your last chat message.")
         .defaultValue("")
+        .placeholder("Last message")
         .maxLength(Vars.maxTextLength)
         .build());
     private final DoubleSetting interval = timing.add(DoubleSetting.builder("evernight-spam-interval")

@@ -1,16 +1,15 @@
 package evernight.modules.api;
 
 import arc.Core;
-import arc.func.Cons;
 
 public final class StringSetting extends Setting<String>{
     private final int maxLength;
-    private final Cons<String> listener;
+    private final String placeholder;
 
     private StringSetting(Builder builder){
-        super(builder.key, builder.name, builder.description, builder.defaultValue);
+        super(builder);
         this.maxLength = builder.maxLength;
-        this.listener = builder.listener;
+        this.placeholder = builder.placeholder;
         this.value = normalize(builder.defaultValue);
     }
 
@@ -18,18 +17,8 @@ public final class StringSetting extends Setting<String>{
         return maxLength;
     }
 
-    @Override
-    public void set(String next){
-        String normalized = normalize(next);
-
-        if(java.util.Objects.equals(value, normalized)) return;
-
-        value = normalized;
-        save();
-
-        if(listener != null){
-            listener.get(value);
-        }
+    public String placeholder(){
+        return placeholder;
     }
 
     @Override
@@ -69,26 +58,16 @@ public final class StringSetting extends Setting<String>{
         return new Builder(key);
     }
 
-    public static final class Builder{
-        private final String key;
-        private String defaultValue;
-        private String name;
-        private String description = "";
+    public static final class Builder extends Setting.Builder<String, Builder>{
+        private String placeholder = "";
         private int maxLength;
-        private Cons<String> listener;
 
         private Builder(String key){
-            this.key = key;
-            this.name = key;
+            super(key);
         }
 
-        public Builder name(String name){
-            this.name = name == null ? key : name;
-            return this;
-        }
-
-        public Builder description(String description){
-            this.description = description == null ? "" : description;
+        public Builder placeholder(String placeholder){
+            this.placeholder = placeholder == null ? "" : placeholder;
             return this;
         }
 
@@ -102,13 +81,7 @@ public final class StringSetting extends Setting<String>{
             return this;
         }
 
-        public Builder onChange(Cons<String> listener){
-            this.listener = listener;
-            return this;
-        }
-
         public StringSetting build(){
-            if(defaultValue == null) throw new IllegalStateException("Missing defaultValue for " + key);
             return new StringSetting(this);
         }
     }

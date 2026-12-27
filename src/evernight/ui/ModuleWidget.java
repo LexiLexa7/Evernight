@@ -76,6 +76,10 @@ public class ModuleWidget extends Table{
         return module;
     }
 
+    float preferredWidth(){
+        return (float)Math.ceil(nameLabel.getPrefWidth()) + UiTheme.scl(UiTheme.rowPadding * 2f);
+    }
+
     public void refreshStyle(){
         styledEnabled = module.isEnabled();
         styledBind = module.bind();
@@ -93,6 +97,11 @@ public class ModuleWidget extends Table{
     @Override
     public void layout(){
         float padding = UiTheme.scl(UiTheme.rowPadding);
+        nameLabel.setFontScale(UiTheme.moduleFontScale);
+        float available = Math.max(1f, getWidth() - padding * 2);
+        if(nameLabel.getPrefWidth() > available){
+            nameLabel.setFontScale(UiTheme.moduleFontScale * available / nameLabel.getPrefWidth());
+        }
         float nameWidth = nameLabel.getPrefWidth();
         float keyWidth = bindLabel.getPrefWidth();
         float keyX = getWidth() - padding - keyWidth;

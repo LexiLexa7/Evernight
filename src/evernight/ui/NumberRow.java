@@ -20,7 +20,8 @@ public class NumberRow extends SettingRow{
     private boolean editing;
 
     public NumberRow(DoubleSetting setting){
-        super(setting.name(), fieldWidth + UiTheme.columnGap + sliderWidth, minFieldWidth + UiTheme.columnGap + minSliderWidth);
+        super(setting.name(), fieldWidth + (setting.noSlider() ? 0 : UiTheme.columnGap + sliderWidth),
+            minFieldWidth + (setting.noSlider() ? 0 : UiTheme.columnGap + minSliderWidth));
         this.setting = setting;
         valueField = new TextField(setting.displayValue(), UiTheme.fieldStyle());
         valueField.setAlignment(Align.left);
@@ -37,12 +38,22 @@ public class NumberRow extends SettingRow{
             }
         });
 
-        slider = new Slider(0f, steps(setting.maxValue()), 1f, false, UiTheme.sliderStyle());
+        add(valueField).width(fieldWidth).height(UiTheme.controlHeight).left();
+        if(setting.noSlider()){
+            slider = null;
+            getCell(valueField).expandX();
+            return;
+        }
+        slider = new Slider(0f, (float)Math.ceil((setting.sliderMax() - setting.sliderMin()) / setting.stepValue() - 1e-9), 1f, false, UiTheme.sliderStyle());
         slider.moved(step -> {
             if(editing) Core.scene.setKeyboardFocus(Core.scene.getDialog());
-            setStep(step);
+            double value = Math.min(setting.sliderMax(), setting.sliderMin() + step * setting.stepValue());
+            if(setting.onSliderRelease() && slider.isDragging()){
+                valueField.setText(setting.format(value));
+            }else{
+                setting.set(value);
+            }
         });
-        add(valueField).width(fieldWidth).height(UiTheme.controlHeight);
         add(slider).growX().minWidth(0f).height(UiTheme.controlHeight).padLeft(UiTheme.columnGap);
         refresh();
     }
@@ -50,16 +61,8 @@ public class NumberRow extends SettingRow{
     @Override
     void fitColumns(float width, float controlWidth){
         super.fitColumns(width, controlWidth);
-        float available = controlWidth - UiTheme.columnGap - minSliderWidth;
+        float available = slider == null ? controlWidth : controlWidth - UiTheme.columnGap - minSliderWidth;
         getCell(valueField).width(Math.max(minFieldWidth, Math.min(available, fieldWidth)));
-    }
-
-    private long steps(double value){
-        return Math.round((value - setting.minValue()) / setting.stepValue());
-    }
-
-    private void setStep(double step){
-        setting.set(setting.minValue() + step * setting.stepValue());
     }
 
     public void finishEdit(boolean commit){
@@ -67,7 +70,10 @@ public class NumberRow extends SettingRow{
         if(commit){
             try{
                 double value = Double.parseDouble(valueField.getText().trim());
-                if(Double.isFinite(value)) setStep(steps(value));
+                if(Double.isFinite(value)){
+                    long steps = Math.round((value - setting.minValue()) / setting.stepValue());
+                    setting.set(value >= setting.maxValue() ? setting.maxValue() : setting.minValue() + steps * setting.stepValue());
+                }
             }catch(NumberFormatException ignored){
             }
         }
@@ -76,7 +82,13 @@ public class NumberRow extends SettingRow{
     }
 
     private void refresh(){
-        if(!slider.isDragging()) slider.setValue(steps(setting.get()), false);
+        if(slider != null){
+            if(slider.isDragging() && setting.onSliderRelease()) return;
+            if(!slider.isDragging()){
+                slider.setValue(setting.get() >= setting.sliderMax() ? slider.getMaxValue() :
+                    Math.round((setting.get() - setting.sliderMin()) / setting.stepValue()), false);
+            }
+        }
         if(editing) return;
         String text = setting.displayValue();
         if(!text.equals(valueField.getText())) valueField.setText(text);

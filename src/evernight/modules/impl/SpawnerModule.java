@@ -1,0 +1,109 @@
+package evernight.modules.impl;
+
+import arc.Core;
+import arc.graphics.Color;
+import arc.graphics.g2d.Draw;
+import arc.graphics.g2d.Lines;
+import arc.input.KeyCode;
+import arc.math.geom.Vec2;
+import arc.util.Log;
+import evernight.modules.api.*;
+import evernight.modules.api.Module;
+import mindustry.Vars;
+import mindustry.ctype.Content;
+import mindustry.gen.Unit;
+import mindustry.graphics.Layer;
+import java.util.List;
+
+abstract class SpawnerModule<T extends Content> extends Module{
+    public enum Mode{Sequence, All}
+
+    private final ContentListSetting<T> types;
+    private final EnumSetting<Mode> mode;
+    private final BooleanSetting marker;
+    private final ColorSetting color;
+    private int index;
+
+    protected SpawnerModule(String name, String description, ContentListSetting.Builder<T, ?> builder){
+        super(name, description, Category.EXPLOIT);
+        SettingGroup spawn = group("Spawn");
+        types = spawn.add(builder.onChanged(list -> index = 0).onModuleActivated(s -> index = 0).build());
+        String prefix = types.key() + "-";
+        mode = spawn.add(EnumSetting.<Mode>builder(prefix + "mode")
+            .name("Mode")
+            .description("Sequence cycles through your selection. All spawns one of each at once.")
+            .defaultValue(Mode.Sequence)
+            .onChanged(value -> index = 0)
+            .build());
+        spawn.add(KeybindSetting.builder(prefix + "trigger")
+            .name("Trigger")
+            .description("Press this key or mouse button over the map to spawn. Single player only.")
+            .defaultValue(KeyCode.mouseLeft)
+            .action(this::trigger)
+            .build());
+        SettingGroup visual = group("Visual");
+        marker = visual.add(BooleanSetting.builder(prefix + "marker")
+            .name("Marker")
+            .description("Draw a circle at the cursor while the spawner is active.")
+            .defaultValue(false)
+            .build());
+        color = visual.add(ColorSetting.builder(prefix + "color")
+            .name("Color")
+            .description("Choose the marker color and opacity.")
+            .defaultValue(Color.valueOf("5DDDFF"))
+            .visible(marker::get)
+            .build());
+    }
+
+    private boolean ready(){
+        return isEnabled() && Vars.state != null && Vars.state.isGame() && !Vars.state.isPaused()
+            && Vars.net != null && !Vars.net.active() && Vars.player != null && !Vars.player.dead()
+            && Core.scene != null && !Core.scene.hasMouse() && !Core.scene.hasDialog() && !Core.scene.hasField();
+    }
+
+    private void trigger(){
+        if(!ready()) return;
+        Vec2 target = Core.input.mouseWorld();
+        float x = target.x, y = target.y;
+        if(Vars.world.tileWorld(x, y) == null) return;
+        Unit owner = Vars.player.unit();
+        List<T> selected = types.selected();
+        if(selected.isEmpty()){
+            if(Vars.ui != null) Vars.ui.showInfoFade("Select a type in " + name + ".");
+            return;
+        }
+        int count = mode.get() == Mode.All ? selected.size() : 1;
+        for(int i = 0; i < count; i++){
+            T type = selected.get(index % selected.size());
+            index = (index + 1) % selected.size();
+            try{
+                spawn(type, owner, x, y);
+            }catch(RuntimeException error){
+                Log.err(error);
+                if(Vars.ui != null) Vars.ui.showInfoFade(name + ": cannot spawn #" + type.id);
+            }
+        }
+    }
+
+    protected abstract void spawn(T type, Unit owner, float x, float y);
+
+    @Override
+    public void onUpdate(){}
+
+    @Override
+    protected void onReset(){
+        index = 0;
+        types.refresh();
+    }
+
+    @Override
+    public void onDraw(){
+        if(!marker.get() || !ready()) return;
+        Draw.draw(Layer.overlayUI, () -> {
+            Vec2 pos = Core.input.mouseWorld();
+            Draw.color(color.get());
+            Lines.circle(pos.x, pos.y, Vars.tilesize);
+            Draw.reset();
+        });
+    }
+}

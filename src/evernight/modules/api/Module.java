@@ -169,6 +169,12 @@ public abstract class Module{
         enabled = state;
 
         if(state){
+            for(SettingGroup group : groups){
+                for(Setting<?> setting : group.settings()){
+                    setting.activate();
+                    if(!enabled) return;
+                }
+            }
             onEnable();
         }else{
             onDisable();

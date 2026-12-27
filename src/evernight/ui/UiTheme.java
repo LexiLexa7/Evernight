@@ -154,7 +154,7 @@ public final class UiTheme{
         return background;
     }
 
-    private static Drawable controlBox(Color border){
+    static Drawable controlBox(Color border){
         return new BaseDrawable(){
             @Override
             public void draw(float x, float y, float width, float height){

@@ -81,6 +81,13 @@ public class ModuleManager{
         if(Core.scene == null || Core.scene.hasDialog() || Core.scene.hasField()) return;
 
         for(Module module : modules){
+            if(module.isEnabled()){
+                for(SettingGroup group : module.groups()){
+                    for(Setting<?> setting : group.settings()){
+                        if(setting instanceof KeybindSetting binding) binding.handleInput();
+                    }
+                }
+            }
             KeyCode key = module.bind();
 
             if(key != null && key != KeyCode.unset && Core.input.keyTap(key)){

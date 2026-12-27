@@ -7,8 +7,10 @@ import arc.scene.ui.layout.Cell;
 import arc.scene.ui.layout.Scl;
 import arc.scene.ui.layout.Table;
 import arc.util.Align;
+import evernight.modules.api.Setting;
 
 abstract class SettingRow extends Table{
+    Setting<?> setting;
     final float labelWidth;
     final float preferredControlWidth;
     final float minControlWidth;

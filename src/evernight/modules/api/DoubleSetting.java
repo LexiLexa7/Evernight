@@ -1,17 +1,19 @@
 package evernight.modules.api;
 
 import arc.Core;
-import arc.func.Cons;
 import arc.util.Strings;
 
 public final class DoubleSetting extends Setting<Double>{
     private final double minValue;
     private final double maxValue;
     private final double stepValue;
-    private final Cons<Double> listener;
+    private static final int maxDecimals = 8;
+    private final double sliderMin, sliderMax;
+    private final boolean onSliderRelease, noSlider;
+    private final int decimalPlaces;
 
     private DoubleSetting(Builder builder){
-        super(builder.key, builder.name, builder.description, builder.defaultValue);
+        super(builder);
 
         double min = Double.isNaN(builder.minValue) ? Math.min(0.0, builder.defaultValue) : builder.minValue;
         double max = Double.isNaN(builder.maxValue) ? Math.max(builder.defaultValue, min + 1.0) : builder.maxValue;
@@ -25,7 +27,11 @@ public final class DoubleSetting extends Setting<Double>{
         this.minValue = min;
         this.maxValue = max;
         this.stepValue = builder.stepValue > 0.0 ? builder.stepValue : 0.01;
-        this.listener = builder.listener;
+        sliderMin = Math.max(min, builder.sliderMin);
+        sliderMax = Math.min(max, builder.sliderMax);
+        noSlider = builder.noSlider || sliderMin >= sliderMax;
+        onSliderRelease = builder.onSliderRelease;
+        decimalPlaces = builder.decimalPlaces < 0 ? decimals() : builder.decimalPlaces;
         this.value = normalize(builder.defaultValue);
     }
 
@@ -49,18 +55,20 @@ public final class DoubleSetting extends Setting<Double>{
         return (int)Math.round(floatValue());
     }
 
-    @Override
-    public void set(Double next){
-        Double normalized = normalize(next);
+    public double sliderMin(){
+        return sliderMin;
+    }
 
-        if(java.util.Objects.equals(value, normalized)) return;
+    public double sliderMax(){
+        return sliderMax;
+    }
 
-        value = normalized;
-        save();
+    public boolean onSliderRelease(){
+        return onSliderRelease;
+    }
 
-        if(listener != null){
-            listener.get(value);
-        }
+    public boolean noSlider(){
+        return noSlider;
     }
 
     @Override
@@ -87,14 +95,18 @@ public final class DoubleSetting extends Setting<Double>{
 
     @Override
     public String displayValue(){
-        return Strings.fixed(floatValue(), decimals());
+        return format(value);
+    }
+
+    public String format(double number){
+        return Strings.fixed((float)number, decimalPlaces);
     }
 
     private int decimals(){
         double step = Math.abs(stepValue);
         int decimals = 0;
 
-        while(decimals < 4 && Math.abs(step - Math.round(step)) > 0.000001){
+        while(decimals < maxDecimals && Math.abs(step - Math.round(step)) > 0.000001){
             step *= 10.0;
             decimals++;
         }
@@ -104,7 +116,7 @@ public final class DoubleSetting extends Setting<Double>{
 
     @Override
     protected Double normalize(Double next){
-        double result = next == null ? defaultValue : next;
+        double result = next == null || !Double.isFinite(next) ? defaultValue : next;
         result = Math.max(minValue, Math.min(maxValue, result));
         return result;
     }
@@ -120,28 +132,25 @@ public final class DoubleSetting extends Setting<Double>{
         return new Builder(key);
     }
 
-    public static final class Builder{
-        private final String key;
-        private Double defaultValue;
-        private String name;
-        private String description = "";
+    public static final class Builder extends Setting.Builder<Double, Builder>{
         private double minValue = Double.NaN;
         private double maxValue = Double.NaN;
         private double stepValue = 0.01;
-        private Cons<Double> listener;
+        private double sliderMin = Double.NEGATIVE_INFINITY, sliderMax = Double.POSITIVE_INFINITY;
+        private boolean noSlider, onSliderRelease;
+        private int decimalPlaces = -1;
 
         private Builder(String key){
-            this.key = key;
-            this.name = key;
+            super(key);
         }
 
-        public Builder name(String name){
-            this.name = name == null ? key : name;
+        public Builder min(double min){
+            minValue = min;
             return this;
         }
 
-        public Builder description(String description){
-            this.description = description == null ? "" : description;
+        public Builder max(double max){
+            maxValue = max;
             return this;
         }
 
@@ -161,13 +170,36 @@ public final class DoubleSetting extends Setting<Double>{
             return this;
         }
 
-        public Builder onChange(Cons<Double> listener){
-            this.listener = listener;
+        public Builder sliderMin(double min){
+            sliderMin = min;
+            return this;
+        }
+
+        public Builder sliderMax(double max){
+            sliderMax = max;
+            return this;
+        }
+
+        public Builder sliderRange(double min, double max){
+            return sliderMin(Math.min(min, max)).sliderMax(Math.max(min, max));
+        }
+
+        public Builder decimalPlaces(int places){
+            decimalPlaces = Math.max(0, Math.min(maxDecimals, places));
+            return this;
+        }
+
+        public Builder onSliderRelease(){
+            onSliderRelease = true;
+            return this;
+        }
+
+        public Builder noSlider(){
+            noSlider = true;
             return this;
         }
 
         public DoubleSetting build(){
-            if(defaultValue == null) throw new IllegalStateException("Missing defaultValue for " + key);
             return new DoubleSetting(this);
         }
     }

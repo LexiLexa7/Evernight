@@ -8,6 +8,8 @@ import arc.scene.event.InputEvent;
 import arc.scene.event.InputListener;
 import arc.scene.event.Touchable;
 import arc.scene.ui.Label;
+import arc.scene.ui.layout.Scl;
+import arc.scene.ui.layout.Cell;
 import arc.scene.ui.layout.Table;
 import arc.util.Align;
 import evernight.modules.api.Category;
@@ -15,7 +17,6 @@ import evernight.modules.api.Module;
 import evernight.modules.api.ModuleManager;
 
 public class CategoryWindow extends Table{
-    private static final float contentWidth = UiTheme.panelWidth - UiTheme.panelBorder * 2 - UiTheme.contentInset * 2;
     private final Vec2 dragOffset = new Vec2();
     private boolean moved;
 
@@ -31,7 +32,8 @@ public class CategoryWindow extends Table{
         title.setAlignment(Align.left);
         title.touchable = Touchable.disabled;
         header.add(title).growX().left().padLeft(UiTheme.textInset);
-        add(header).width(UiTheme.panelWidth).height(UiTheme.panelHeaderHeight).row();
+        Cell<Table> headerCell = add(header).height(UiTheme.panelHeaderHeight);
+        row();
 
         header.addListener(new InputListener(){
             @Override
@@ -60,12 +62,16 @@ public class CategoryWindow extends Table{
             UiTheme.panelBottomMargin + UiTheme.contentSpacing,
             UiTheme.panelBorder + UiTheme.contentInset);
 
+        float width = UiTheme.panelWidth;
         for(Module module : modules.modulesByCategory(category)){
-            content.add(new ModuleWidget(module, openSettings)).width(contentWidth).height(UiTheme.rowHeight)
+            ModuleWidget widget = new ModuleWidget(module, openSettings);
+            width = Math.max(width, widget.preferredWidth() / Scl.scl() + 2 * (UiTheme.panelBorder + UiTheme.contentInset));
+            content.add(widget).growX().height(UiTheme.rowHeight)
                 .padBottom(UiTheme.contentSpacing).row();
         }
 
-        add(content).width(UiTheme.panelWidth).row();
+        headerCell.width(width);
+        add(content).width(width).row();
         pack();
     }
 

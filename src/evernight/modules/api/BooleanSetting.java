@@ -4,7 +4,7 @@ import arc.Core;
 
 public final class BooleanSetting extends Setting<Boolean>{
     private BooleanSetting(Builder builder){
-        super(builder.key, builder.name, builder.description, builder.defaultValue);
+        super(builder);
     }
 
     @Override
@@ -36,34 +36,12 @@ public final class BooleanSetting extends Setting<Boolean>{
         return new Builder(key);
     }
 
-    public static final class Builder{
-        private final String key;
-        private Boolean defaultValue;
-        private String name;
-        private String description = "";
-
+    public static final class Builder extends Setting.Builder<Boolean, Builder>{
         private Builder(String key){
-            this.key = key;
-            this.name = key;
-        }
-
-        public Builder name(String name){
-            this.name = name == null ? key : name;
-            return this;
-        }
-
-        public Builder description(String description){
-            this.description = description == null ? "" : description;
-            return this;
-        }
-
-        public Builder defaultValue(boolean defaultValue){
-            this.defaultValue = defaultValue;
-            return this;
+            super(key);
         }
 
         public BooleanSetting build(){
-            if(defaultValue == null) throw new IllegalStateException("Missing defaultValue for " + key);
             return new BooleanSetting(this);
         }
     }
