@@ -3,12 +3,16 @@ package evernight.ui;
 import arc.Core;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
+import arc.graphics.g2d.Fill;
+import arc.graphics.g2d.Lines;
 import arc.input.KeyCode;
 import arc.scene.style.BaseDrawable;
 import arc.scene.style.Drawable;
 import arc.scene.ui.Dialog;
+import arc.scene.ui.ImageButton;
 import arc.scene.ui.Label;
 import arc.scene.ui.ScrollPane;
+import arc.scene.ui.Slider;
 import arc.scene.ui.TextButton;
 import arc.scene.ui.TextField;
 import arc.scene.ui.layout.Cell;
@@ -31,7 +35,7 @@ public final class UiTheme{
     public static final Color checkboxOutline = Color.valueOf("000000DB");
     public static final Color checkboxBackground = Color.valueOf("242424");
     public static final Color divider = Color.valueOf("FFFFFF90");
-    public static final Color sliderTrack = Color.valueOf("3C3C3C96");
+    public static final Color sliderTrack = Color.valueOf("505050CC");
     public static final Color tooltipBackground = Color.valueOf("0000007F");
     public static final Color grayWhite = Color.valueOf("C6C6C6");
     public static final Color subtleGray = Color.valueOf("8C8C8C");
@@ -47,6 +51,12 @@ public final class UiTheme{
     public static final float textInset = panelBorder + contentInset + rowPadding;
     public static final float bindGap = 10f;
     public static final float settingSliderHeight = 2.5f;
+    public static final float sliderKnobSize = 16f;
+    public static final float controlHeight = rowHeight - contentInset * 2f;
+    public static final float resetSize = 25f;
+    public static final float resetIconSize = 17f;
+    public static final float columnGap = 9f;
+    private static final float fieldPadding = 5f;
     public static final float moduleFontScale = 0.85f;
     public static final float bindFontScale = 0.527f;
     public static final float titleFontScale = 0.85f;
@@ -128,14 +138,75 @@ public final class UiTheme{
         style.fontColor = Color.white;
         style.focusedFontColor = Color.white;
         style.disabledFontColor = settingDisabled;
-        style.background = new BaseDrawable();
-        style.focusedBackground = solid(hintContrast);
+        style.background = controlBox(checkboxOutline);
+        style.focusedBackground = controlBox(accent);
+        for(Drawable background : new Drawable[]{style.background, style.focusedBackground}){
+            background.setLeftWidth(scl(fieldPadding));
+            background.setRightWidth(scl(fieldPadding));
+        }
         style.invalidBackground = solid(Color.valueOf("FF000032"));
         style.cursor = solid(primary);
         style.cursor.setMinWidth(scl(cursorWidth));
         style.selection = solid(header);
         style.messageFont = Fonts.def;
         style.messageFontColor = subtleGray;
+        return style;
+    }
+
+    private static Drawable controlBox(Color border){
+        return new BaseDrawable(){
+            @Override
+            public void draw(float x, float y, float width, float height){
+                float edge = scl(checkboxBorder), alpha = Draw.getColor().a;
+                fill(x, y, width, height, border, alpha);
+                fill(x + edge, y + edge, width - edge * 2, height - edge * 2, checkboxBackground, alpha);
+            }
+        };
+    }
+
+    static ImageButton.ImageButtonStyle resetStyle(){
+        ImageButton.ImageButtonStyle style = new ImageButton.ImageButtonStyle();
+        style.up = controlBox(checkboxOutline);
+        style.over = controlBox(accent);
+        style.down = controlBox(primary);
+        style.imageUpColor = disabledText;
+        style.imageOverColor = accent;
+        style.imageDownColor = primary;
+        style.imageUp = new BaseDrawable(){
+            @Override
+            public void draw(float x, float y, float width, float height){
+                float cx = x + width / 2f, cy = y + height / 2f;
+                float radius = width * 0.41f;
+                float stroke = Lines.getStroke();
+                Lines.stroke(width * 0.11f);
+                Lines.arc(cx, cy, radius, 0.82f, 45f);
+                Lines.stroke(stroke);
+                Fill.tri(cx + radius, cy + radius * 0.35f, cx + radius, cy + radius * 1.2f,
+                    cx + radius * 0.15f, cy + radius * 0.35f);
+            }
+        };
+        style.imageUp.setMinWidth(scl(resetIconSize));
+        style.imageUp.setMinHeight(scl(resetIconSize));
+        return style;
+    }
+
+    static Slider.SliderStyle sliderStyle(){
+        Slider.SliderStyle style = new Slider.SliderStyle();
+        style.background = new BaseDrawable();
+        style.knobBefore = solid(primary);
+        style.knobAfter = solid(sliderTrack);
+        style.knobBefore.setMinHeight(scl(settingSliderHeight));
+        style.knobAfter.setMinHeight(scl(settingSliderHeight));
+        style.knob = new BaseDrawable(){
+            @Override
+            public void draw(float x, float y, float width, float height){
+                Draw.color(primary, Draw.getColor().a);
+                Fill.circle(x + width / 2f, y + height / 2f, width / 2f);
+                Draw.color();
+            }
+        };
+        style.knob.setMinWidth(scl(sliderKnobSize));
+        style.knob.setMinHeight(scl(sliderKnobSize));
         return style;
     }
 

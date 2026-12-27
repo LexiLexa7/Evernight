@@ -1,65 +1,27 @@
 package evernight.ui;
 
-import arc.scene.Element;
-import arc.scene.event.InputEvent;
-import arc.scene.event.InputListener;
+import arc.input.KeyCode;
 import arc.scene.event.Touchable;
 import arc.scene.ui.Label;
-import arc.scene.ui.layout.Table;
 import arc.util.Align;
 
-public class BindRow extends Table{
-    private final Label nameLabel;
+public class BindRow extends SettingRow{
+    private static final float preferredWidth = 150f;
+    private static final float minWidth = 96f;
     private final Label valueLabel;
-    private final UiAnimation hover = new UiAnimation(0f, UiTheme.settingHoverSpeed, 0.05f);
-    private boolean hovered;
 
     public BindRow(Runnable listen){
-        touchable = Touchable.enabled;
-
-        nameLabel = new Label("Bind", UiTheme.labelStyle(UiTheme.disabledText));
-        nameLabel.setFontScale(UiTheme.settingFontScale);
-        nameLabel.touchable = Touchable.disabled;
-
+        super("Bind", preferredWidth, minWidth);
         valueLabel = new Label("", UiTheme.labelStyle(UiTheme.disabledText));
         valueLabel.setFontScale(UiTheme.settingFontScale);
-        valueLabel.setAlignment(Align.right);
+        valueLabel.setAlignment(Align.left);
+        valueLabel.setWrap(true);
         valueLabel.touchable = Touchable.disabled;
-
-        add(nameLabel).left().expandX().padLeft(UiTheme.rowPadding);
-        add(valueLabel).right().padLeft(UiTheme.bindGap).padRight(UiTheme.rowPadding);
-
-        addListener(new InputListener(){
-            @Override
-            public boolean touchDown(InputEvent event, float x, float y, int pointer, arc.input.KeyCode button){
-                if(button == arc.input.KeyCode.mouseLeft){
-                    listen.run();
-                    event.cancel();
-                    return true;
-                }
-
-                return false;
-            }
-
-            @Override
-            public void enter(InputEvent event, float x, float y, int pointer, Element fromActor){
-                hovered = true;
-            }
-
-            @Override
-            public void exit(InputEvent event, float x, float y, int pointer, Element toActor){
-                hovered = false;
-            }
-        });
+        add(valueLabel).growX().minWidth(0f).left();
+        clicked(KeyCode.mouseLeft, listen);
     }
 
     public void setValue(String text){
         valueLabel.setText(text);
-    }
-
-    @Override
-    public void act(float delta){
-        super.act(delta);
-        nameLabel.color.set(UiTheme.disabledText).lerp(UiTheme.accent, hover.update(hovered ? 1f : 0f, delta));
     }
 }

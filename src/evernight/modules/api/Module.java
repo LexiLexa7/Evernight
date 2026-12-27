@@ -126,6 +126,10 @@ public abstract class Module{
         defaultBind = key == null ? KeyCode.unset : key;
     }
 
+    public final void resetBind(){
+        setBind(defaultBind);
+    }
+
     public final void load(){
         for(SettingGroup group : groups){
             group.load();

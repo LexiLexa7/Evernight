@@ -4,7 +4,6 @@ import arc.*;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
 import arc.input.*;
-import arc.scene.Element;
 import arc.scene.event.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
@@ -18,14 +17,14 @@ import evernight.modules.api.SettingGroup;
 import evernight.modules.api.StringSetting;
 
 public class ModuleSettingsWindow extends Dialog{
-    private static final float windowWidth = 380f;
-    private static final float screenMargin = 60f;
-    private static final float valueMinWidth = 52f;
+    private static final float screenMargin = 12f;
     private static final float activeHeight = 40f;
     private final Module module;
     private final BindRow bindRow;
+    private final ImageButton.ImageButtonStyle resetStyle = UiTheme.resetStyle();
     private boolean listening;
     private final Seq<Cell<?>> widthCells = new Seq<>();
+    private final Seq<SettingsTable> sections = new Seq<>();
     private ScrollPane contentPane;
     private Cell<?> contentCell;
     private float maxContentHeight;
@@ -94,28 +93,30 @@ public class ModuleSettingsWindow extends Dialog{
 
     private float contentWidth(){
         float screenWidth = (Core.scene.getWidth() - Core.scene.marginLeft - Core.scene.marginRight) / Scl.scl();
-        return Math.max(0f, Math.min(windowWidth, screenWidth - screenMargin));
+        float preferred = titleTable.getPrefWidth() / Scl.scl();
+        for(SettingsTable section : sections){
+            preferred = Math.max(preferred, section.preferredWidth());
+        }
+        return Math.max(0f, Math.min(preferred, screenWidth - screenMargin * 2));
     }
 
     private void buildContent(){
-        float width = contentWidth();
-
         Table groups = new Table();
         groups.top().left();
         for(SettingGroup group : module.groups()){
             if(group.settings().isEmpty()) continue;
 
-            Table settings = groupBody();
+            SettingsTable settings = new SettingsTable();
             for(Setting<?> setting : group.settings()){
                 addSetting(settings, setting);
             }
             addGroup(groups, group.name(), settings);
         }
 
-        Table common = groupBody();
-        common.add(bindRow).height(UiTheme.rowHeight).row();
-        common.add(new BoolRow(module.feedbackSetting())).height(UiTheme.rowHeight).row();
-        common.add(new BoolRow(module.toggleOnLeaveSetting())).height(UiTheme.rowHeight).row();
+        SettingsTable common = new SettingsTable();
+        common.addRow(bindRow, module::resetBind);
+        common.addRow(new BoolRow(module.feedbackSetting()), module.feedbackSetting()::reset);
+        common.addRow(new BoolRow(module.toggleOnLeaveSetting()), module.toggleOnLeaveSetting()::reset);
         addGroup(groups, "Controls", common);
 
         contentPane = new ScrollPane(groups, UiTheme.scrollPaneStyle());
@@ -123,19 +124,52 @@ public class ModuleSettingsWindow extends Dialog{
         contentPane.setScrollbarsOnTop(true);
         contentPane.setScrollingDisabled(true, false);
         contentPane.setOverscroll(false, false);
-        contentCell = cont.add(contentPane).width(width).growY();
+        contentCell = cont.add(contentPane).growY();
         widthCells.add(contentCell);
         contentCell.row();
         buttons.image(UiTheme.solid(UiTheme.divider)).height(UiTheme.dividerHeight).growX()
             .padLeft(UiTheme.rowPadding).padRight(UiTheme.rowPadding).row();
-        buttons.add(new BoolRow("Active", module::isEnabled, module::toggle)).growX().height(activeHeight)
-            .padLeft(UiTheme.textInset - UiTheme.rowPadding);
+        SettingsTable footer = new SettingsTable();
+        footer.addRow(new BoolRow("Active", module::isEnabled, module::toggle), () -> module.setEnabled(false));
+        widthCells.add(buttons.add(footer).height(activeHeight));
     }
 
-    private Table groupBody(){
-        Table body = new Table().top().left().marginLeft(UiTheme.textInset - UiTheme.rowPadding);
-        body.defaults().growX();
-        return body;
+    private class SettingsTable extends Table{
+        private static final float spacing = UiTheme.textInset + UiTheme.columnGap * 2 + UiTheme.resetSize + UiTheme.rowPadding;
+        private final Seq<SettingRow> rows = new Seq<>();
+        private float labelWidth, controlWidth, minControlWidth;
+
+        SettingsTable(){
+            sections.add(this);
+            marginLeft(UiTheme.textInset).marginRight(UiTheme.rowPadding);
+        }
+
+        void addRow(SettingRow row, Runnable reset){
+            rows.add(row);
+            labelWidth = Math.max(labelWidth, row.labelWidth);
+            controlWidth = Math.max(controlWidth, row.preferredControlWidth);
+            minControlWidth = Math.max(minControlWidth, row.minControlWidth);
+            add(row).growX().minWidth(0f).minHeight(UiTheme.rowHeight);
+            ImageButton button = new ImageButton(resetStyle);
+            button.clicked(KeyCode.mouseLeft, () -> {
+                if(row instanceof NumberRow number) number.finishEdit(false);
+                Core.scene.setKeyboardFocus(ModuleSettingsWindow.this);
+                listening = false;
+                reset.run();
+                refreshBindText();
+            });
+            add(button).size(UiTheme.resetSize).padLeft(UiTheme.columnGap).row();
+        }
+
+        float preferredWidth(){
+            return spacing + labelWidth + controlWidth;
+        }
+
+        void fitWidth(float width){
+            float available = Math.max(0f, width - spacing);
+            float column = Math.min(labelWidth, Math.max(available - minControlWidth, available / 3f));
+            for(SettingRow row : rows) row.fitColumns(column, available - column);
+        }
     }
 
     private void addGroup(Table groups, String title, Table body){
@@ -178,6 +212,7 @@ public class ModuleSettingsWindow extends Dialog{
             - UiTheme.panelHeaderHeight - activeHeight - UiTheme.dividerHeight;
         maxContentHeight = Math.max(0f, availableHeight);
         float width = contentWidth();
+        for(SettingsTable section : sections) section.fitWidth(width);
         for(Cell<?> cell : widthCells){
             cell.width(width);
         }
@@ -186,7 +221,8 @@ public class ModuleSettingsWindow extends Dialog{
     }
 
     private float preferredContentHeight(){
-        return Math.min(contentPane.getWidget().getPrefHeight() / Scl.scl(), maxContentHeight);
+        float pixels = (float)Math.ceil(contentPane.getWidget().getPrefHeight());
+        return Math.min(pixels / Scl.scl(), maxContentHeight);
     }
 
     private void setContentHeight(float height){
@@ -207,22 +243,22 @@ public class ModuleSettingsWindow extends Dialog{
         setPosition(x, Math.max(Core.scene.marginBottom, top - getHeight()));
     }
 
-    private void addSetting(Table settings, Setting<?> setting){
-        Element row;
+    private void addSetting(SettingsTable settings, Setting<?> setting){
+        SettingRow row;
         if(setting instanceof BooleanSetting bool){
             row = new BoolRow(bool);
         }else if(setting instanceof DoubleSetting number){
-            row = new NumberRow(number, valueMinWidth);
+            row = new NumberRow(number);
         }else if(setting instanceof StringSetting text){
             row = new StringRow(text);
         }else{
             return;
         }
 
-        settings.add(row).height(UiTheme.rowHeight).row();
+        settings.addRow(row, setting::reset);
         if(!setting.description().isEmpty()){
             settings.add(setting.description(), UiTheme.labelStyle(UiTheme.grayWhite), UiTheme.descriptionFontScale)
-                .wrap().left().labelAlign(Align.left).pad(0f, UiTheme.rowPadding, UiTheme.contentSpacing, UiTheme.rowPadding).row();
+                .colspan(2).growX().wrap().left().labelAlign(Align.left).padBottom(UiTheme.contentSpacing).row();
         }
     }
 

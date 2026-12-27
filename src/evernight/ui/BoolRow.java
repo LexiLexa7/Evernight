@@ -1,34 +1,21 @@
 package evernight.ui;
 
 import arc.func.Boolp;
+import arc.graphics.Color;
 import arc.input.KeyCode;
-import arc.scene.Element;
-import arc.scene.event.InputEvent;
-import arc.scene.event.InputListener;
 import arc.scene.event.Touchable;
-import arc.scene.ui.Label;
-import arc.scene.ui.layout.Table;
 import evernight.modules.api.BooleanSetting;
 
-public class BoolRow extends Table{
+public class BoolRow extends SettingRow{
     private final Boolp checked;
-    private final Label label;
-    private final UiAnimation hover = new UiAnimation(0f, UiTheme.settingHoverSpeed, 0.05f);
-    private boolean hovered;
 
     public BoolRow(BooleanSetting setting){
         this(setting.name(), setting::get, () -> setting.set(!setting.get()));
     }
 
     BoolRow(String name, Boolp checked, Runnable toggle){
+        super(name, UiTheme.checkboxSize, UiTheme.checkboxSize);
         this.checked = checked;
-        touchable = Touchable.enabled;
-
-        label = new Label(name, UiTheme.labelStyle(UiTheme.disabledText));
-        label.setFontScale(UiTheme.settingFontScale);
-        label.touchable = Touchable.disabled;
-
-        add(label).left().expandX().padLeft(UiTheme.rowPadding);
         rect((x, y, w, h) -> {
             float border = UiTheme.scl(UiTheme.checkboxBorder);
             float inset = UiTheme.scl(UiTheme.checkboxInset);
@@ -37,42 +24,13 @@ public class BoolRow extends Table{
             if(checked.get()){
                 UiTheme.fill(x + inset, y + inset, w - inset * 2, h - inset * 2, UiTheme.primary);
             }
-        }).size(UiTheme.checkboxSize).right().padRight(UiTheme.rowPadding).touchable(Touchable.disabled);
-
-        addListener(new InputListener(){
-            @Override
-            public boolean touchDown(InputEvent event, float x, float y, int pointer, KeyCode button){
-                if(button == KeyCode.mouseLeft){
-                    toggle.run();
-                    event.cancel();
-                    return true;
-                }
-
-                return false;
-            }
-
-            @Override
-            public void enter(InputEvent event, float x, float y, int pointer, Element fromActor){
-                hovered = true;
-            }
-
-            @Override
-            public void exit(InputEvent event, float x, float y, int pointer, Element toActor){
-                hovered = false;
-            }
-        });
-
-        updateStyle();
-    }
-
-    public void updateStyle(){
-        label.setColor(checked.get() ? UiTheme.disabledText : UiTheme.settingDisabled);
+        }).size(UiTheme.checkboxSize).left().expandX().touchable(Touchable.disabled);
+        clicked(KeyCode.mouseLeft, toggle);
     }
 
     @Override
-    public void act(float delta){
-        super.act(delta);
-        updateStyle();
-        label.color.lerp(UiTheme.accent, hover.update(hovered ? 1f : 0f, delta) * UiTheme.toggleHoverTint);
+    protected void tintLabel(Color color, float tint){
+        color.set(checked.get() ? UiTheme.disabledText : UiTheme.settingDisabled)
+            .lerp(UiTheme.accent, tint * UiTheme.toggleHoverTint);
     }
 }
