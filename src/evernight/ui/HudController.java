@@ -3,6 +3,7 @@ package evernight.ui;
 import arc.*;
 import arc.input.*;
 import arc.scene.Element;
+import arc.scene.actions.Actions;
 import arc.scene.event.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.Cell;
@@ -80,7 +81,7 @@ public class HudController{
                 if(key != KeyCode.escape && key != KeyCode.back) return false;
 
                 event.cancel();
-                closeGui();
+                dialog.addAction(Actions.run(HudController.this::closeGui));
                 return true;
             }
         });

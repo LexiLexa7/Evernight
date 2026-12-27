@@ -228,6 +228,6 @@ public class ModuleSettingsWindow extends Dialog{
         }
 
         KeyCode key = module.bind();
-        bindRow.setValue(key == KeyCode.unset ? "None" : "[" + key.getName() + "]");
+        bindRow.setValue(key == KeyCode.unset ? "None" : UiTheme.bindText(key));
     }
 }

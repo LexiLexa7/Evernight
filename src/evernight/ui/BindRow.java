@@ -24,11 +24,10 @@ public class BindRow extends Table{
         valueLabel = new Label("", UiTheme.labelStyle(UiTheme.disabledText));
         valueLabel.setFontScale(UiTheme.settingFontScale);
         valueLabel.setAlignment(Align.right);
-        valueLabel.setEllipsis(true);
         valueLabel.touchable = Touchable.disabled;
 
         add(nameLabel).left().expandX().padLeft(UiTheme.textInset);
-        add(valueLabel).right().minWidth(0f).padLeft(UiTheme.bindGap).padRight(UiTheme.rowPadding);
+        add(valueLabel).right().padLeft(UiTheme.bindGap).padRight(UiTheme.rowPadding);
 
         addListener(new InputListener(){
             @Override

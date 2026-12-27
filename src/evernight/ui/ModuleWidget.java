@@ -34,11 +34,10 @@ public class ModuleWidget extends Table{
         bindLabel = new Label("", UiTheme.labelStyle(UiTheme.bind));
         bindLabel.setFontScale(UiTheme.bindFontScale);
         bindLabel.setAlignment(Align.right);
-        bindLabel.setEllipsis(true);
         bindLabel.touchable = Touchable.disabled;
 
-        add(nameLabel).left().expandX().padLeft(UiTheme.rowPadding);
-        add(bindLabel).minWidth(0f).right().padRight(UiTheme.rowPadding);
+        addChild(nameLabel);
+        addChild(bindLabel);
         if(!module.description().isEmpty()){
             addListener(new Tooltip(t -> t.background(UiTheme.solid(UiTheme.tooltipBackground)).margin(UiTheme.rowPadding)
                 .add(module.description(), UiTheme.labelStyle(UiTheme.grayWhite), UiTheme.descriptionFontScale).wrap().labelAlign(Align.left).width(280f)));
@@ -89,11 +88,22 @@ public class ModuleWidget extends Table{
 
         KeyCode bind = styledBind;
         boolean hasBind = bind != null && bind != KeyCode.unset;
-        bindLabel.setText(hasBind ? "[" + bind.getName() + "]" : "");
+        bindLabel.setText(hasBind ? UiTheme.bindText(bind) : "");
         bindLabel.visible = hasBind;
-        getCell(bindLabel).padLeft(hasBind ? UiTheme.bindGap : 0f);
-        invalidateHierarchy();
         bindLabel.setColor(UiTheme.bind);
+        invalidate();
+    }
+
+    @Override
+    public void layout(){
+        float padding = UiTheme.scl(UiTheme.rowPadding);
+        float nameWidth = nameLabel.getPrefWidth();
+        float keyWidth = bindLabel.getPrefWidth();
+        float keyX = getWidth() - padding - keyWidth;
+        boolean stacked = bindLabel.visible && padding + nameWidth + UiTheme.scl(UiTheme.bindGap) > keyX;
+        float split = stacked ? getHeight() * UiTheme.bindFontScale / (UiTheme.moduleFontScale + UiTheme.bindFontScale) : 0f;
+        nameLabel.setBounds(padding, split, nameWidth, getHeight() - split);
+        bindLabel.setBounds(keyX, 0f, keyWidth, stacked ? split : getHeight());
     }
 
     @Override

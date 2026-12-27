@@ -4,6 +4,7 @@ import arc.Core;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
+import arc.input.KeyCode;
 import arc.scene.style.BaseDrawable;
 import arc.scene.style.Drawable;
 import arc.scene.ui.Dialog;
@@ -80,6 +81,11 @@ public final class UiTheme{
 
     public static Label.LabelStyle labelStyle(Color color){
         return new Label.LabelStyle(Fonts.def, color);
+    }
+
+    static String bindText(KeyCode key){
+        String text = "[" + key.getName() + "]";
+        return Fonts.def.getData().markupEnabled ? text.replace("[", "[[") : text;
     }
 
     public static ScrollPane.ScrollPaneStyle scrollPaneStyle(){
