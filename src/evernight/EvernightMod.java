@@ -33,6 +33,7 @@ public class EvernightMod extends Mod{
         modules.register(new SpamModule(chatHistory));
         modules.register(new UnitSpawnerModule());
         modules.register(new ProjectileSpawnerModule());
+        modules.register(new BlockSpawnerModule());
         modules.init();
 
         hud = new HudController(modules);

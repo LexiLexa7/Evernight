@@ -41,7 +41,7 @@ abstract class SpawnerModule<T extends Content> extends Module{
         String prefix = types.key() + "-";
         mode = spawn.add(EnumSetting.<Mode>builder(prefix + "mode")
             .name("Mode")
-            .description("Sequence cycles through your selection. All spawns one of each at once.")
+            .description("Sequence cycles through your selection. All uses every selected type per trigger.")
             .defaultValue(Mode.Sequence)
             .onChanged(value -> index = 0)
             .build());
@@ -99,20 +99,31 @@ abstract class SpawnerModule<T extends Content> extends Module{
             return;
         }
         if(inputMode.get() == InputMode.Hold) nextRepeatAt = Time.millis() + delay.intValue();
-        int count = mode.get() == Mode.All ? selected.size() : 1;
-        for(int i = 0; i < count; i++){
+        if(mode.get() == Mode.All){
+            spawnAll(selected, owner, x, y);
+        }else{
             T type = selected.get(index % selected.size());
             index = (index + 1) % selected.size();
-            try{
-                spawn(type, owner, x, y);
-            }catch(RuntimeException error){
-                Log.err(error);
-                if(Vars.ui != null) Vars.ui.showInfoFade(name + ": cannot spawn #" + type.id);
-            }
+            trySpawn(type, () -> spawn(type, owner, x, y));
         }
     }
 
     protected abstract void spawn(T type, Unit owner, float x, float y);
+
+    protected void spawnAll(List<T> selected, Unit owner, float x, float y){
+        for(T type : selected){
+            trySpawn(type, () -> spawn(type, owner, x, y));
+        }
+    }
+
+    protected final void trySpawn(T type, Runnable action){
+        try{
+            action.run();
+        }catch(RuntimeException error){
+            Log.err(error);
+            if(Vars.ui != null) Vars.ui.showInfoFade(name + ": cannot spawn #" + type.id);
+        }
+    }
 
     @Override
     public void onUpdate(){
