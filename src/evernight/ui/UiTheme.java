@@ -3,7 +3,6 @@ package evernight.ui;
 import arc.Core;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
-import arc.graphics.g2d.Fill;
 import arc.input.KeyCode;
 import arc.scene.style.BaseDrawable;
 import arc.scene.style.Drawable;
@@ -29,9 +28,10 @@ public final class UiTheme{
     public static final Color bind = Color.white;
     public static final Color hintContrast = Color.valueOf("00000032");
     public static final Color settingDisabled = Color.valueOf("9B9B9B");
+    public static final Color checkboxOutline = Color.valueOf("000000DB");
+    public static final Color checkboxBackground = Color.valueOf("242424");
+    public static final Color divider = Color.valueOf("FFFFFF90");
     public static final Color sliderTrack = Color.valueOf("3C3C3C96");
-    public static final Color gradientTop = Color.valueOf("00000096");
-    public static final Color gradientBottom = Color.valueOf("00000019");
     public static final Color tooltipBackground = Color.valueOf("0000007F");
     public static final Color grayWhite = Color.valueOf("C6C6C6");
     public static final Color subtleGray = Color.valueOf("8C8C8C");
@@ -58,6 +58,11 @@ public final class UiTheme{
     public static final float toggleHoverTint = 0.35f;
     public static final float closeButtonSize = 34f;
     public static final float groupAnimationDuration = 0.2f;
+    public static final float checkboxSize = 21f;
+    public static final float checkboxBorder = 1.5f;
+    public static final float checkboxInset = 4f;
+    public static final float dividerHeight = 1f;
+    public static final float triangleSize = 13f;
     public static final float menuMargin = 24f;
     public static final float menuSpacing = 8f;
     public static final float blurRadius = 4f;
@@ -142,19 +147,6 @@ public final class UiTheme{
                 Draw.color(color.r, color.g, color.b, color.a * alpha);
                 Tex.whiteui.draw(x, y, width, height);
                 Draw.color();
-            }
-        };
-    }
-
-    public static Drawable settingsGradient(){
-        return new BaseDrawable(){
-            private final float bottom = gradientBottom.toFloatBits();
-            private final float top = gradientTop.toFloatBits();
-
-            @Override
-            public void draw(float x, float y, float width, float height){
-                Fill.quad(x, y, bottom, x, y + height, top,
-                    x + width, y + height, top, x + width, y, bottom);
             }
         };
     }

@@ -20,11 +20,13 @@ import mindustry.game.EventType.Trigger;
 public class HudController{
     private static final String menuBindName = "evernight_menu";
     private static final String menuBindCategory = "evernight";
+    private static final float feedbackDuration = 2f;
     private final ModuleManager modules;
     private final KeyBind menuBind;
     private boolean installed;
     private Dialog gui;
     private ModuleSettingsWindow settingsWindow;
+    private Element feedbackToast;
 
     public HudController(ModuleManager modules){
         this.modules = modules;
@@ -45,6 +47,7 @@ public class HudController{
         installed = true;
         gui = buildGui();
         installWatermark();
+        Events.on(Module.StateChanged.class, event -> showFeedback(event.module()));
         Events.run(Trigger.update, this::update);
         Events.on(DisposeEvent.class, event -> UiBlur.dispose());
     }
@@ -115,6 +118,23 @@ public class HudController{
         watermark.touchable = Touchable.disabled;
         wavesCell.setElement(topLeft);
         topLeft.add(waves).left();
+    }
+
+    private void showFeedback(Module module){
+        if(!module.feedbackSetting().get() || Vars.ui == null || Vars.state == null || Core.scene == null) return;
+        if(Core.scene.find("coreinfo") == null) return;
+
+        String name = module.name().equals("Auto Spam") ? "Autospam" : module.name();
+        String text = name + " is now " + (module.isEnabled() ? "[green]ON[]" : "[red]OFF[]");
+        if(feedbackToast != null) feedbackToast.remove();
+        var children = Core.scene.root.getChildren();
+        int previousSize = children.size;
+        if(Vars.state.isMenu()){
+            Vars.ui.showInfoFade(text, feedbackDuration);
+        }else{
+            Vars.ui.showInfoToast(text, feedbackDuration);
+        }
+        feedbackToast = children.size == previousSize + 1 ? children.peek() : null;
     }
 
     public void openSettings(Module module){

@@ -26,7 +26,7 @@ public class BindRow extends Table{
         valueLabel.setAlignment(Align.right);
         valueLabel.touchable = Touchable.disabled;
 
-        add(nameLabel).left().expandX().padLeft(UiTheme.textInset);
+        add(nameLabel).left().expandX().padLeft(UiTheme.rowPadding);
         add(valueLabel).right().padLeft(UiTheme.bindGap).padRight(UiTheme.rowPadding);
 
         addListener(new InputListener(){

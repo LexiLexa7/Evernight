@@ -1,11 +1,14 @@
 package evernight.modules.api;
 
 import arc.Core;
+import arc.Events;
 import arc.input.KeyCode;
 import arc.struct.Seq;
 import java.util.Locale;
 
 public abstract class Module{
+    public record StateChanged(Module module){}
+
     public final String name;
     public final String description;
     public final Category category;
@@ -14,6 +17,7 @@ public abstract class Module{
     private final String enabledKey;
     private final String bindKey;
     private final Seq<SettingGroup> groups = new Seq<>();
+    private final BooleanSetting feedback;
     private final BooleanSetting toggleOnLeave;
     private SettingGroup defaultGroup;
     private KeyCode defaultBind = KeyCode.unset;
@@ -26,6 +30,10 @@ public abstract class Module{
         this.moduleId = id(getClass());
         this.enabledKey = "evernight-module-" + moduleId + "-enabled";
         this.bindKey = "evernight-module-" + moduleId + "-bind";
+        this.feedback = BooleanSetting.builder("evernight-module-" + moduleId + "-feedback", true)
+            .name("Feedback")
+            .description("Show a notification when the module turns on or off")
+            .build();
         this.toggleOnLeave = BooleanSetting.builder("evernight-module-" + moduleId + "-toggle-on-leave", true)
             .name("Toggle on leave")
             .description("Disable module when leaving or joining a world")
@@ -86,6 +94,10 @@ public abstract class Module{
         return defaultGroup.add(setting);
     }
 
+    public final BooleanSetting feedbackSetting(){
+        return feedback;
+    }
+
     public final BooleanSetting toggleOnLeaveSetting(){
         return toggleOnLeave;
     }
@@ -119,6 +131,7 @@ public abstract class Module{
             group.load();
         }
 
+        feedback.load();
         toggleOnLeave.load();
 
         bind = defaultBind;
@@ -154,6 +167,8 @@ public abstract class Module{
         }else{
             onDisable();
         }
+
+        if(enabled == state) Events.fire(new StateChanged(this));
     }
 
     public final void toggle(){

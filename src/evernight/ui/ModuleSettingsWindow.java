@@ -1,6 +1,8 @@
 package evernight.ui;
 
 import arc.*;
+import arc.graphics.g2d.Draw;
+import arc.graphics.g2d.Fill;
 import arc.input.*;
 import arc.scene.Element;
 import arc.scene.event.*;
@@ -19,13 +21,15 @@ public class ModuleSettingsWindow extends Dialog{
     private static final float windowWidth = 380f;
     private static final float screenMargin = 60f;
     private static final float valueMinWidth = 52f;
-    private static final float bindHeight = 46f;
+    private static final float activeHeight = 40f;
     private final Module module;
     private final BindRow bindRow;
     private boolean listening;
     private final Seq<Cell<?>> widthCells = new Seq<>();
     private ScrollPane contentPane;
     private Cell<?> contentCell;
+    private float maxContentHeight;
+    private float contentHeight;
 
     public ModuleSettingsWindow(Module module){
         super(module.name(), UiTheme.dialogStyle());
@@ -33,10 +37,8 @@ public class ModuleSettingsWindow extends Dialog{
 
         UiTheme.styleDialogHeader(this, () -> hide(null));
 
-        buildContent();
         bindRow = new BindRow(this::startListening);
-        buttons.setBackground(UiTheme.solid(UiTheme.hintContrast));
-        buttons.add(bindRow).growX().height(bindHeight);
+        buildContent();
         refreshBindText();
 
         resizedShown(this::fitContent);
@@ -100,63 +102,21 @@ public class ModuleSettingsWindow extends Dialog{
 
         Table groups = new Table();
         groups.top().left();
-        boolean any = false;
         for(SettingGroup group : module.groups()){
-            if(group.settings().size == 0) continue;
+            if(group.settings().isEmpty()) continue;
 
-            any = true;
-            Table settings = new Table();
-            settings.left().top();
-            settings.defaults().growX();
-
+            Table settings = groupBody();
             for(Setting<?> setting : group.settings()){
                 addSetting(settings, setting);
             }
-
-            Table block = new Table(UiTheme.settingsGradient());
-            block.image(UiTheme.solid(UiTheme.header)).width(UiTheme.panelBorder).growY().touchable(Touchable.disabled);
-            block.add(settings).grow().padLeft(UiTheme.contentInset);
-
-            Collapser collapser = new Collapser(block, false).setDuration(UiTheme.groupAnimationDuration);
-            Table groupHeader = new Table(UiTheme.solid(UiTheme.hintContrast));
-            groupHeader.touchable = Touchable.enabled;
-            Label name = new Label(group.name(), UiTheme.labelStyle(UiTheme.disabledText));
-            name.setFontScale(UiTheme.settingFontScale);
-            name.touchable = Touchable.disabled;
-            Label indicator = new Label("-", UiTheme.labelStyle(UiTheme.header));
-            indicator.setFontScale(UiTheme.settingFontScale);
-            indicator.touchable = Touchable.disabled;
-            name.setAlignment(Align.left);
-            name.setEllipsis(true);
-            groupHeader.add(name).growX().minWidth(0f).left().padLeft(UiTheme.textInset);
-            indicator.setAlignment(Align.right);
-            groupHeader.add(indicator).right().padRight(UiTheme.rowPadding);
-            groupHeader.addListener(new InputListener(){
-                @Override
-                public boolean touchDown(InputEvent event, float x, float y, int pointer, KeyCode button){
-                    if(button != KeyCode.mouseLeft) return false;
-
-                    boolean collapsed = !collapser.isCollapsed();
-                    collapser.setCollapsed(collapsed);
-                    indicator.setText(collapsed ? "+" : "-");
-                    event.cancel();
-                    return true;
-                }
-            });
-
-            Cell<Table> headerCell = groups.add(groupHeader).width(width).height(UiTheme.rowHeight);
-            widthCells.add(headerCell);
-            headerCell.row();
-
-            Cell<Collapser> collapserCell = groups.add(collapser).width(width).padBottom(UiTheme.contentSpacing);
-            widthCells.add(collapserCell);
-            collapserCell.row();
+            addGroup(groups, group.name(), settings);
         }
 
-        if(!any){
-            groups.add("This module has no settings", UiTheme.labelStyle(UiTheme.grayWhite), UiTheme.descriptionFontScale)
-                .growX().height(UiTheme.rowHeight).labelAlign(Align.left).wrap().padLeft(UiTheme.textInset).row();
-        }
+        Table common = groupBody();
+        common.add(bindRow).height(UiTheme.rowHeight).row();
+        common.add(new BoolRow(module.feedbackSetting())).height(UiTheme.rowHeight).row();
+        common.add(new BoolRow(module.toggleOnLeaveSetting())).height(UiTheme.rowHeight).row();
+        addGroup(groups, "Bind", common);
 
         contentPane = new ScrollPane(groups, UiTheme.scrollPaneStyle());
         contentPane.setFadeScrollBars(false);
@@ -166,21 +126,85 @@ public class ModuleSettingsWindow extends Dialog{
         contentCell = cont.add(contentPane).width(width).growY();
         widthCells.add(contentCell);
         contentCell.row();
-        cont.add(new BoolRow(module.toggleOnLeaveSetting())).growX().height(UiTheme.rowHeight)
-            .padLeft(UiTheme.panelBorder + UiTheme.contentInset).row();
+        buttons.image(UiTheme.solid(UiTheme.divider)).height(UiTheme.dividerHeight).growX()
+            .padLeft(UiTheme.rowPadding).padRight(UiTheme.rowPadding).row();
+        buttons.add(new BoolRow("Active", module::isEnabled, module::toggle)).growX().height(activeHeight)
+            .padLeft(UiTheme.textInset - UiTheme.rowPadding);
+    }
+
+    private Table groupBody(){
+        Table body = new Table().top().left().marginLeft(UiTheme.textInset - UiTheme.rowPadding);
+        body.defaults().growX();
+        return body;
+    }
+
+    private void addGroup(Table groups, String title, Table body){
+        Collapser collapser = new Collapser(body, false).setDuration(UiTheme.groupAnimationDuration);
+        Table heading = new Table();
+        heading.touchable = Touchable.enabled;
+        heading.marginLeft(UiTheme.rowPadding).marginRight(UiTheme.rowPadding);
+        heading.image(UiTheme.solid(UiTheme.divider)).height(UiTheme.dividerHeight).growX()
+            .minWidth(UiTheme.triangleSize + UiTheme.contentInset).touchable(Touchable.disabled);
+        heading.add(title, UiTheme.labelStyle(UiTheme.disabledText), UiTheme.settingFontScale)
+            .padLeft(UiTheme.contentInset).padRight(UiTheme.contentInset).touchable(Touchable.disabled);
+        heading.image(UiTheme.solid(UiTheme.divider)).height(UiTheme.dividerHeight).growX().touchable(Touchable.disabled);
+        heading.rect((x, y, w, h) -> {
+            float cx = x + w / 2f, cy = y + h / 2f;
+            Draw.color(UiTheme.disabledText);
+            if(collapser.isCollapsed()){
+                Fill.tri(cx - w / 4f, y, cx + w / 4f, cy, cx - w / 4f, y + h);
+            }else{
+                Fill.tri(x, cy + h / 4f, cx, cy - h / 4f, x + w, cy + h / 4f);
+            }
+            Draw.color();
+        }).size(UiTheme.triangleSize).padLeft(UiTheme.contentInset).touchable(Touchable.disabled);
+        heading.clicked(KeyCode.mouseLeft, () -> {
+            Core.scene.setKeyboardFocus(this);
+            if(listening && bindRow.isDescendantOf(body)){
+                listening = false;
+                refreshBindText();
+            }
+            collapser.toggle();
+        });
+
+        widthCells.add(groups.add(heading).height(UiTheme.rowHeight));
+        groups.row();
+        widthCells.add(groups.add(collapser).padBottom(UiTheme.contentSpacing));
+        groups.row();
     }
 
     private void fitContent(){
         float availableHeight = (Core.scene.getHeight() - Core.scene.marginTop - Core.scene.marginBottom) / Scl.scl()
-            - UiTheme.panelHeaderHeight - UiTheme.rowHeight - bindHeight;
+            - UiTheme.panelHeaderHeight - activeHeight - UiTheme.dividerHeight;
+        maxContentHeight = Math.max(0f, availableHeight);
         float width = contentWidth();
         for(Cell<?> cell : widthCells){
             cell.width(width);
         }
         contentPane.getWidget().invalidateHierarchy();
-        contentCell.height(Math.min(contentPane.getPrefHeight() / Scl.scl(), Math.max(0f, availableHeight)));
+        setContentHeight(preferredContentHeight());
+    }
+
+    private float preferredContentHeight(){
+        return Math.min(contentPane.getWidget().getPrefHeight() / Scl.scl(), maxContentHeight);
+    }
+
+    private void setContentHeight(float height){
+        contentHeight = height;
+        contentCell.height(height);
         cont.invalidateHierarchy();
         pack();
+    }
+
+    @Override
+    public void act(float delta){
+        super.act(delta);
+        float height = preferredContentHeight();
+        if(height == contentHeight) return;
+
+        float top = y + getHeight();
+        setContentHeight(height);
+        setPosition(x, Math.max(Core.scene.marginBottom, top - getHeight()));
     }
 
     private void addSetting(Table settings, Setting<?> setting){
