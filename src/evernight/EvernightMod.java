@@ -25,6 +25,7 @@ public class EvernightMod extends Mod{
         modules.register(chatHistory);
         modules.register(new BlocksModule());
         modules.register(new DemolitionModule());
+        modules.register(new ClearLogicModule());
         modules.register(new FreeZoom());
         modules.register(new SuicideModule());
         modules.register(new DumpModule(itemRanking));

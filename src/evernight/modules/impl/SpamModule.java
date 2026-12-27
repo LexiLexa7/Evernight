@@ -17,7 +17,7 @@ public class SpamModule extends Module{
     private final SettingGroup message = group("Message");
     private final SettingGroup timing = group("Timing");
     private final StringSetting text = message.add(StringSetting.builder("evernight-spam-text", "")
-        .name("Auto spam text")
+        .name("Text")
         .description("If empty, sends the last chat message")
         .maxLength(Vars.maxTextLength)
         .build());

@@ -28,7 +28,7 @@ public class DemolitionModule extends Module{
     private final SettingGroup plans = group("Plans");
     private final SettingGroup timing = group("Timing");
     private final DoubleSetting maxPending = plans.add(DoubleSetting.builder("evernight-demolition-max-pending", defaultMaxPending)
-        .name("Max active plans")
+        .name("Max active")
         .range(1, 30)
         .step(1)
         .build());

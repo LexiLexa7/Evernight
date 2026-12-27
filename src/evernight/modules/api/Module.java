@@ -7,7 +7,7 @@ import arc.struct.Seq;
 import java.util.Locale;
 
 public abstract class Module{
-    public record StateChanged(Module module){}
+    public record StateChanged(Module module, String message){}
 
     public final String name;
     public final String description;
@@ -154,13 +154,13 @@ public abstract class Module{
     }
 
     public final void setEnabled(boolean state){
+        setEnabled(state, null);
+    }
+
+    protected final void setEnabled(boolean state, String message){
         if(enabled == state) return;
 
         enabled = state;
-
-        if(Core.settings != null){
-            Core.settings.put(enabledKey, state);
-        }
 
         if(state){
             onEnable();
@@ -168,7 +168,9 @@ public abstract class Module{
             onDisable();
         }
 
-        if(enabled == state) Events.fire(new StateChanged(this));
+        if(enabled != state) return;
+        if(Core.settings != null) Core.settings.put(enabledKey, state);
+        Events.fire(new StateChanged(this, message));
     }
 
     public final void toggle(){

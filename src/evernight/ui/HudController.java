@@ -47,7 +47,7 @@ public class HudController{
         installed = true;
         gui = buildGui();
         installWatermark();
-        Events.on(Module.StateChanged.class, event -> showFeedback(event.module()));
+        Events.on(Module.StateChanged.class, this::showFeedback);
         Events.run(Trigger.update, this::update);
         Events.on(DisposeEvent.class, event -> UiBlur.dispose());
     }
@@ -120,12 +120,14 @@ public class HudController{
         topLeft.add(waves).left();
     }
 
-    private void showFeedback(Module module){
+    private void showFeedback(Module.StateChanged event){
+        Module module = event.module();
         if(!module.feedbackSetting().get() || Vars.ui == null || Vars.state == null || Core.scene == null) return;
         if(Core.scene.find("coreinfo") == null) return;
 
         String name = module.name().equals("Auto Spam") ? "Autospam" : module.name();
-        String text = name + " is now " + (module.isEnabled() ? "[green]ON[]" : "[red]OFF[]");
+        String text = event.message() != null ? event.message()
+            : name + " is now " + (module.isEnabled() ? "[green]ON[]" : "[red]OFF[]");
         if(feedbackToast != null) feedbackToast.remove();
         var children = Core.scene.root.getChildren();
         int previousSize = children.size;

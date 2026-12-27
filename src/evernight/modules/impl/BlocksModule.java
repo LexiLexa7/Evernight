@@ -26,22 +26,22 @@ public class BlocksModule extends Module{
     private final SettingGroup local = group("Local");
     private final SettingGroup server = group("Server");
     private final DoubleSetting localBudget = local.add(DoubleSetting.builder("evernight-blocks-local-budget", localActionsPerBurst)
-        .name("Actions per burst (local)")
+        .name("Actions per burst")
         .range(1, localActionsPerBurst)
         .step(1)
         .build());
     private final DoubleSetting localInterval = local.add(DoubleSetting.builder("evernight-blocks-local-interval", localBurstMs)
-        .name("Burst interval (local), ms")
+        .name("Burst interval, ms")
         .range(20, 2000)
         .step(10)
         .build());
     private final DoubleSetting remoteBudget = server.add(DoubleSetting.builder("evernight-blocks-remote-budget", remoteActionsPerBurst)
-        .name("Actions per burst (server)")
+        .name("Actions per burst")
         .range(1, remoteActionsPerBurst)
         .step(1)
         .build());
     private final DoubleSetting remoteInterval = server.add(DoubleSetting.builder("evernight-blocks-remote-interval", remoteBurstMs)
-        .name("Burst interval (server), ms")
+        .name("Burst interval, ms")
         .range(50, 3000)
         .step(10)
         .build());

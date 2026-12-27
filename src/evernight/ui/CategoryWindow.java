@@ -13,7 +13,6 @@ import arc.util.Align;
 import evernight.modules.api.Category;
 import evernight.modules.api.Module;
 import evernight.modules.api.ModuleManager;
-import evernight.utils.ProcessorWipe;
 
 public class CategoryWindow extends Table{
     private static final float contentWidth = UiTheme.panelWidth - UiTheme.panelBorder * 2 - UiTheme.contentInset * 2;
@@ -63,11 +62,6 @@ public class CategoryWindow extends Table{
 
         for(Module module : modules.modulesByCategory(category)){
             content.add(new ModuleWidget(module, openSettings)).width(contentWidth).height(UiTheme.rowHeight)
-                .padBottom(UiTheme.contentSpacing).row();
-        }
-
-        if(category == Category.WORLD){
-            content.add(new ActionWidget("Clear logic", ProcessorWipe::clear)).width(contentWidth).height(UiTheme.rowHeight)
                 .padBottom(UiTheme.contentSpacing).row();
         }
 

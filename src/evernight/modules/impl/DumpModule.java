@@ -19,7 +19,7 @@ public class DumpModule extends Module{
 
     private final SettingGroup general = group("General");
     private final DoubleSetting dumpInterval = general.add(DoubleSetting.builder("evernight-dump-interval", defaultDumpIntervalMs)
-        .name("Dump interval, ms")
+        .name("Interval, ms")
         .range(defaultDumpIntervalMs, maxDumpIntervalMs)
         .step(50)
         .build());

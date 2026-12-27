@@ -116,7 +116,7 @@ public class ModuleSettingsWindow extends Dialog{
         common.add(bindRow).height(UiTheme.rowHeight).row();
         common.add(new BoolRow(module.feedbackSetting())).height(UiTheme.rowHeight).row();
         common.add(new BoolRow(module.toggleOnLeaveSetting())).height(UiTheme.rowHeight).row();
-        addGroup(groups, "Bind", common);
+        addGroup(groups, "Controls", common);
 
         contentPane = new ScrollPane(groups, UiTheme.scrollPaneStyle());
         contentPane.setFadeScrollBars(false);
