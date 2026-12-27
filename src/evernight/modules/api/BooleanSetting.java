@@ -32,19 +32,18 @@ public final class BooleanSetting extends Setting<Boolean>{
         Core.settings.put(key, Boolean.TRUE.equals(value));
     }
 
-    public static Builder builder(String key, boolean defaultValue){
-        return new Builder(key, defaultValue);
+    public static Builder builder(String key){
+        return new Builder(key);
     }
 
     public static final class Builder{
         private final String key;
-        private final boolean defaultValue;
+        private Boolean defaultValue;
         private String name;
         private String description = "";
 
-        private Builder(String key, boolean defaultValue){
+        private Builder(String key){
             this.key = key;
-            this.defaultValue = defaultValue;
             this.name = key;
         }
 
@@ -58,7 +57,13 @@ public final class BooleanSetting extends Setting<Boolean>{
             return this;
         }
 
+        public Builder defaultValue(boolean defaultValue){
+            this.defaultValue = defaultValue;
+            return this;
+        }
+
         public BooleanSetting build(){
+            if(defaultValue == null) throw new IllegalStateException("Missing defaultValue for " + key);
             return new BooleanSetting(this);
         }
     }

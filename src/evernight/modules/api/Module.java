@@ -30,13 +30,15 @@ public abstract class Module{
         this.moduleId = id(getClass());
         this.enabledKey = "evernight-module-" + moduleId + "-enabled";
         this.bindKey = "evernight-module-" + moduleId + "-bind";
-        this.feedback = BooleanSetting.builder("evernight-module-" + moduleId + "-feedback", true)
+        this.feedback = BooleanSetting.builder("evernight-module-" + moduleId + "-feedback")
             .name("Feedback")
-            .description("Show a notification when the module turns on or off")
+            .description("Show a notification when this module turns on or off.")
+            .defaultValue(true)
             .build();
-        this.toggleOnLeave = BooleanSetting.builder("evernight-module-" + moduleId + "-toggle-on-leave", true)
+        this.toggleOnLeave = BooleanSetting.builder("evernight-module-" + moduleId + "-toggle-on-leave")
             .name("Toggle on leave")
-            .description("Disable module when leaving or joining a world")
+            .description("Turn this module off when leaving or joining a world.")
+            .defaultValue(true)
             .build();
     }
 

@@ -24,7 +24,6 @@ abstract class SettingRow extends Table{
         label = new Label(name, UiTheme.labelStyle(UiTheme.disabledText));
         label.setFontScale(UiTheme.settingFontScale);
         label.setAlignment(Align.left);
-        label.touchable = Touchable.disabled;
         labelWidth = (float)Math.ceil(label.getPrefWidth()) / Scl.scl();
         labelCell = add(label).left().width(labelWidth).padTop(UiTheme.contentInset)
             .padBottom(UiTheme.contentInset).padRight(UiTheme.columnGap);
@@ -32,11 +31,19 @@ abstract class SettingRow extends Table{
         exited(() -> hovered = false);
     }
 
+    void setDescription(String description){
+        UiTooltip.attach(label, description);
+    }
+
     void fitColumns(float width, float controlWidth){
-        label.setWrap(width < labelWidth);
-        labelCell.width(width);
-        label.setWidth(UiTheme.scl(width));
+        float textWidth = Math.min(width, labelWidth);
+        label.setFontScale(fittedScale(width, labelWidth));
+        labelCell.width(textWidth).padRight(width - textWidth + UiTheme.columnGap);
         invalidateHierarchy();
+    }
+
+    protected static float fittedScale(float available, float preferred){
+        return UiTheme.settingFontScale * Math.min(1f, Math.max(1f, available) / Math.max(1f, preferred));
     }
 
     protected void tintLabel(Color color, float tint){

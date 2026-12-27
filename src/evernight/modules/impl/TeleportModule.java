@@ -28,13 +28,17 @@ public class TeleportModule extends Module{
 
     private final SettingGroup movement = group("Movement");
     private final SettingGroup visual = group("Visual");
-    private final DoubleSetting stepFactor = movement.add(DoubleSetting.builder("evernight-teleport-step-factor", defaultStepFactor)
-        .name("Step speed multiplier")
+    private final DoubleSetting stepFactor = movement.add(DoubleSetting.builder("evernight-teleport-step-factor")
+        .name("Speed")
+        .description("Step speed as a multiple of the unit's normal speed.")
+        .defaultValue(defaultStepFactor)
         .range(0.25, 1.1)
         .step(0.01)
         .build());
-    private final BooleanSetting showMarker = visual.add(BooleanSetting.builder("evernight-teleport-marker", true)
-        .name("Show target marker")
+    private final BooleanSetting showMarker = visual.add(BooleanSetting.builder("evernight-teleport-marker")
+        .name("Marker")
+        .description("Show a marker at the destination while moving.")
+        .defaultValue(true)
         .build());
 
     private int phase = phaseIdle;

@@ -5,7 +5,6 @@ import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
 import arc.graphics.g2d.Lines;
-import arc.input.KeyCode;
 import arc.scene.style.BaseDrawable;
 import arc.scene.style.Drawable;
 import arc.scene.ui.Dialog;
@@ -36,7 +35,7 @@ public final class UiTheme{
     public static final Color checkboxBackground = Color.valueOf("242424");
     public static final Color divider = Color.valueOf("FFFFFF90");
     public static final Color sliderTrack = Color.valueOf("505050CC");
-    public static final Color tooltipBackground = Color.valueOf("0000007F");
+    public static final Color tooltipBackground = Color.valueOf("101010");
     public static final Color grayWhite = Color.valueOf("C6C6C6");
     public static final Color subtleGray = Color.valueOf("8C8C8C");
 
@@ -56,12 +55,12 @@ public final class UiTheme{
     public static final float resetSize = 25f;
     public static final float resetIconSize = 17f;
     public static final float columnGap = 9f;
-    private static final float fieldPadding = 5f;
+    static final float fieldPadding = 5f;
     public static final float moduleFontScale = 0.85f;
-    public static final float bindFontScale = 0.527f;
+    public static final float bindFontScale = 0.75f;
     public static final float titleFontScale = 0.85f;
     public static final float settingFontScale = 0.75f;
-    public static final float descriptionFontScale = 0.62f;
+    public static final float descriptionFontScale = 0.7f;
     public static final float watermarkFontScale = 0.8f;
     public static final float moduleHoverSpeed = 36f;
     public static final float settingHoverSpeed = 14f;
@@ -98,8 +97,7 @@ public final class UiTheme{
         return new Label.LabelStyle(Fonts.def, color);
     }
 
-    static String bindText(KeyCode key){
-        String text = "[" + key.getName() + "]";
+    static String literalText(String text){
         return Fonts.def.getData().markupEnabled ? text.replace("[", "[[") : text;
     }
 
@@ -138,12 +136,8 @@ public final class UiTheme{
         style.fontColor = Color.white;
         style.focusedFontColor = Color.white;
         style.disabledFontColor = settingDisabled;
-        style.background = controlBox(checkboxOutline);
-        style.focusedBackground = controlBox(accent);
-        for(Drawable background : new Drawable[]{style.background, style.focusedBackground}){
-            background.setLeftWidth(scl(fieldPadding));
-            background.setRightWidth(scl(fieldPadding));
-        }
+        style.background = fieldBackground(checkboxOutline);
+        style.focusedBackground = fieldBackground(accent);
         style.invalidBackground = solid(Color.valueOf("FF000032"));
         style.cursor = solid(primary);
         style.cursor.setMinWidth(scl(cursorWidth));
@@ -151,6 +145,13 @@ public final class UiTheme{
         style.messageFont = Fonts.def;
         style.messageFontColor = subtleGray;
         return style;
+    }
+
+    static Drawable fieldBackground(Color border){
+        Drawable background = controlBox(border);
+        background.setLeftWidth(scl(fieldPadding));
+        background.setRightWidth(scl(fieldPadding));
+        return background;
     }
 
     private static Drawable controlBox(Color border){

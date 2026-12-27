@@ -8,7 +8,6 @@ import arc.scene.event.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import arc.struct.Seq;
-import arc.util.Align;
 import evernight.modules.api.BooleanSetting;
 import evernight.modules.api.DoubleSetting;
 import evernight.modules.api.Module;
@@ -114,9 +113,9 @@ public class ModuleSettingsWindow extends Dialog{
         }
 
         SettingsTable common = new SettingsTable();
-        common.addRow(bindRow, module::resetBind);
-        common.addRow(new BoolRow(module.feedbackSetting()), module.feedbackSetting()::reset);
-        common.addRow(new BoolRow(module.toggleOnLeaveSetting()), module.toggleOnLeaveSetting()::reset);
+        common.addRow(bindRow, "Click and press a key to assign it. Press Esc to clear the binding.", module::resetBind);
+        addSetting(common, module.feedbackSetting());
+        addSetting(common, module.toggleOnLeaveSetting());
         addGroup(groups, "Controls", common);
 
         contentPane = new ScrollPane(groups, UiTheme.scrollPaneStyle());
@@ -130,7 +129,8 @@ public class ModuleSettingsWindow extends Dialog{
         buttons.image(UiTheme.solid(UiTheme.divider)).height(UiTheme.dividerHeight).growX()
             .padLeft(UiTheme.rowPadding).padRight(UiTheme.rowPadding).row();
         SettingsTable footer = new SettingsTable();
-        footer.addRow(new BoolRow("Active", module::isEnabled, module::toggle), () -> module.setEnabled(false));
+        footer.addRow(new BoolRow("Active", module::isEnabled, module::toggle),
+            "Turn this module on or off.", () -> module.setEnabled(false));
         widthCells.add(buttons.add(footer).height(activeHeight));
     }
 
@@ -144,7 +144,8 @@ public class ModuleSettingsWindow extends Dialog{
             marginLeft(UiTheme.textInset).marginRight(UiTheme.rowPadding);
         }
 
-        void addRow(SettingRow row, Runnable reset){
+        void addRow(SettingRow row, String description, Runnable reset){
+            row.setDescription(description);
             rows.add(row);
             labelWidth = Math.max(labelWidth, row.labelWidth);
             controlWidth = Math.max(controlWidth, row.preferredControlWidth);
@@ -255,11 +256,7 @@ public class ModuleSettingsWindow extends Dialog{
             return;
         }
 
-        settings.addRow(row, setting::reset);
-        if(!setting.description().isEmpty()){
-            settings.add(setting.description(), UiTheme.labelStyle(UiTheme.grayWhite), UiTheme.descriptionFontScale)
-                .colspan(2).growX().wrap().left().labelAlign(Align.left).padBottom(UiTheme.contentSpacing).row();
-        }
+        settings.addRow(row, setting.description(), setting::reset);
     }
 
     private void startListening(){
@@ -288,6 +285,6 @@ public class ModuleSettingsWindow extends Dialog{
         }
 
         KeyCode key = module.bind();
-        bindRow.setValue(key == KeyCode.unset ? "None" : UiTheme.bindText(key));
+        bindRow.setValue(key == KeyCode.unset ? "None" : key.getName());
     }
 }

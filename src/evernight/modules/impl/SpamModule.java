@@ -16,13 +16,16 @@ public class SpamModule extends Module{
 
     private final SettingGroup message = group("Message");
     private final SettingGroup timing = group("Timing");
-    private final StringSetting text = message.add(StringSetting.builder("evernight-spam-text", "")
+    private final StringSetting text = message.add(StringSetting.builder("evernight-spam-text")
         .name("Text")
-        .description("If empty, sends the last chat message")
+        .description("Leave blank to repeat your last chat message.")
+        .defaultValue("")
         .maxLength(Vars.maxTextLength)
         .build());
-    private final DoubleSetting interval = timing.add(DoubleSetting.builder("evernight-spam-interval", defaultIntervalMs)
-        .name("Interval, ms")
+    private final DoubleSetting interval = timing.add(DoubleSetting.builder("evernight-spam-interval")
+        .name("Gap, ms")
+        .description("Time between chat messages.")
+        .defaultValue(defaultIntervalMs)
         .range(defaultIntervalMs, maxIntervalMs)
         .step(10)
         .build());

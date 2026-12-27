@@ -65,21 +65,20 @@ public final class StringSetting extends Setting<String>{
         Core.settings.put(key, value == null ? "" : value);
     }
 
-    public static Builder builder(String key, String defaultValue){
-        return new Builder(key, defaultValue);
+    public static Builder builder(String key){
+        return new Builder(key);
     }
 
     public static final class Builder{
         private final String key;
-        private final String defaultValue;
+        private String defaultValue;
         private String name;
         private String description = "";
         private int maxLength;
         private Cons<String> listener;
 
-        private Builder(String key, String defaultValue){
+        private Builder(String key){
             this.key = key;
-            this.defaultValue = defaultValue == null ? "" : defaultValue;
             this.name = key;
         }
 
@@ -90,6 +89,11 @@ public final class StringSetting extends Setting<String>{
 
         public Builder description(String description){
             this.description = description == null ? "" : description;
+            return this;
+        }
+
+        public Builder defaultValue(String defaultValue){
+            this.defaultValue = defaultValue == null ? "" : defaultValue;
             return this;
         }
 
@@ -104,6 +108,7 @@ public final class StringSetting extends Setting<String>{
         }
 
         public StringSetting build(){
+            if(defaultValue == null) throw new IllegalStateException("Missing defaultValue for " + key);
             return new StringSetting(this);
         }
     }

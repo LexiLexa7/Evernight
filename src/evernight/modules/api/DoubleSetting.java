@@ -116,13 +116,13 @@ public final class DoubleSetting extends Setting<Double>{
         Core.settings.put(key, floatValue());
     }
 
-    public static Builder builder(String key, double defaultValue){
-        return new Builder(key, defaultValue);
+    public static Builder builder(String key){
+        return new Builder(key);
     }
 
     public static final class Builder{
         private final String key;
-        private final double defaultValue;
+        private Double defaultValue;
         private String name;
         private String description = "";
         private double minValue = Double.NaN;
@@ -130,9 +130,8 @@ public final class DoubleSetting extends Setting<Double>{
         private double stepValue = 0.01;
         private Cons<Double> listener;
 
-        private Builder(String key, double defaultValue){
+        private Builder(String key){
             this.key = key;
-            this.defaultValue = defaultValue;
             this.name = key;
         }
 
@@ -143,6 +142,11 @@ public final class DoubleSetting extends Setting<Double>{
 
         public Builder description(String description){
             this.description = description == null ? "" : description;
+            return this;
+        }
+
+        public Builder defaultValue(double defaultValue){
+            this.defaultValue = defaultValue;
             return this;
         }
 
@@ -163,6 +167,7 @@ public final class DoubleSetting extends Setting<Double>{
         }
 
         public DoubleSetting build(){
+            if(defaultValue == null) throw new IllegalStateException("Missing defaultValue for " + key);
             return new DoubleSetting(this);
         }
     }

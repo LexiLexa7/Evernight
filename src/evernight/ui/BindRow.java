@@ -3,25 +3,43 @@ package evernight.ui;
 import arc.input.KeyCode;
 import arc.scene.event.Touchable;
 import arc.scene.ui.Label;
+import arc.scene.ui.layout.Scl;
 import arc.util.Align;
 
 public class BindRow extends SettingRow{
     private static final float preferredWidth = 150f;
-    private static final float minWidth = 96f;
+    private static final float minWidth = 72f;
     private final Label valueLabel;
+    private float availableWidth = preferredWidth;
 
     public BindRow(Runnable listen){
         super("Bind", preferredWidth, minWidth);
-        valueLabel = new Label("", UiTheme.labelStyle(UiTheme.disabledText));
-        valueLabel.setFontScale(UiTheme.settingFontScale);
-        valueLabel.setAlignment(Align.left);
-        valueLabel.setWrap(true);
+        Label.LabelStyle style = UiTheme.labelStyle(UiTheme.disabledText);
+        style.background = UiTheme.fieldBackground(UiTheme.checkboxOutline);
+        valueLabel = new Label("", style);
+        valueLabel.setAlignment(Align.center);
         valueLabel.touchable = Touchable.disabled;
-        add(valueLabel).growX().minWidth(0f).left();
+        add(valueLabel).expandX().left().minHeight(UiTheme.controlHeight);
         clicked(KeyCode.mouseLeft, listen);
     }
 
     public void setValue(String text){
-        valueLabel.setText(text);
+        valueLabel.setText(UiTheme.literalText(text));
+        fitValue();
+    }
+
+    @Override
+    void fitColumns(float width, float controlWidth){
+        super.fitColumns(width, controlWidth);
+        availableWidth = controlWidth;
+        fitValue();
+    }
+
+    private void fitValue(){
+        valueLabel.setFontScale(UiTheme.settingFontScale);
+        float textWidth = (float)Math.ceil(valueLabel.getPrefWidth()) / Scl.scl();
+        float padding = 2f * UiTheme.fieldPadding;
+        valueLabel.setFontScale(fittedScale(availableWidth - padding, textWidth - padding));
+        getCell(valueLabel).width(Math.min(availableWidth, Math.max(UiTheme.controlHeight, textWidth)));
     }
 }

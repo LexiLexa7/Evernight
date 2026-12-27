@@ -27,23 +27,31 @@ public class DemolitionModule extends Module{
 
     private final SettingGroup plans = group("Plans");
     private final SettingGroup timing = group("Timing");
-    private final DoubleSetting maxPending = plans.add(DoubleSetting.builder("evernight-demolition-max-pending", defaultMaxPending)
-        .name("Max active")
+    private final DoubleSetting maxPending = plans.add(DoubleSetting.builder("evernight-demolition-max-pending")
+        .name("Limit")
+        .description("Maximum number of plans awaiting confirmation at once.")
+        .defaultValue(defaultMaxPending)
         .range(1, 30)
         .step(1)
         .build());
-    private final DoubleSetting actionInterval = timing.add(DoubleSetting.builder("evernight-demolition-action-interval", defaultActionIntervalMs)
-        .name("New target interval, ms")
+    private final DoubleSetting actionInterval = timing.add(DoubleSetting.builder("evernight-demolition-action-interval")
+        .name("Gap, ms")
+        .description("Time between selecting new targets.")
+        .defaultValue(defaultActionIntervalMs)
         .range(10, 500)
         .step(5)
         .build());
-    private final DoubleSetting pendingTimeout = timing.add(DoubleSetting.builder("evernight-demolition-pending-timeout", defaultPendingTimeoutMs)
-        .name("Confirmation timeout, ms")
+    private final DoubleSetting pendingTimeout = timing.add(DoubleSetting.builder("evernight-demolition-pending-timeout")
+        .name("Wait, ms")
+        .description("How long to wait for the server to confirm a plan.")
+        .defaultValue(defaultPendingTimeoutMs)
         .range(200, 5000)
         .step(50)
         .build());
-    private final DoubleSetting failedCooldown = timing.add(DoubleSetting.builder("evernight-demolition-failed-cooldown", defaultFailedCooldownMs)
-        .name("Retry delay, ms")
+    private final DoubleSetting failedCooldown = timing.add(DoubleSetting.builder("evernight-demolition-failed-cooldown")
+        .name("Retry, ms")
+        .description("How long to skip a target after a timeout.")
+        .defaultValue(defaultFailedCooldownMs)
         .range(500, 10000)
         .step(100)
         .build());

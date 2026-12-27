@@ -20,7 +20,7 @@ public class NumberRow extends SettingRow{
     private boolean editing;
 
     public NumberRow(DoubleSetting setting){
-        super(setting.name(), fieldWidth + UiTheme.columnGap + sliderWidth, fieldWidth + UiTheme.columnGap + minSliderWidth);
+        super(setting.name(), fieldWidth + UiTheme.columnGap + sliderWidth, minFieldWidth + UiTheme.columnGap + minSliderWidth);
         this.setting = setting;
         valueField = new TextField(setting.displayValue(), UiTheme.fieldStyle());
         valueField.setAlignment(Align.left);

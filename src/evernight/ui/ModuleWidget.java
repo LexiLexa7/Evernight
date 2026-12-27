@@ -7,7 +7,6 @@ import arc.scene.event.InputEvent;
 import arc.scene.event.InputListener;
 import arc.scene.event.Touchable;
 import arc.scene.ui.Label;
-import arc.scene.ui.Tooltip;
 import arc.scene.ui.layout.Table;
 import arc.util.Align;
 import evernight.modules.api.Module;
@@ -38,10 +37,7 @@ public class ModuleWidget extends Table{
 
         addChild(nameLabel);
         addChild(bindLabel);
-        if(!module.description().isEmpty()){
-            addListener(new Tooltip(t -> t.background(UiTheme.solid(UiTheme.tooltipBackground)).margin(UiTheme.rowPadding)
-                .add(module.description(), UiTheme.labelStyle(UiTheme.grayWhite), UiTheme.descriptionFontScale).wrap().labelAlign(Align.left).width(280f)));
-        }
+        UiTooltip.attach(this, module.description());
 
         addListener(new InputListener(){
             @Override
@@ -88,7 +84,7 @@ public class ModuleWidget extends Table{
 
         KeyCode bind = styledBind;
         boolean hasBind = bind != null && bind != KeyCode.unset;
-        bindLabel.setText(hasBind ? UiTheme.bindText(bind) : "");
+        bindLabel.setText(hasBind ? UiTheme.literalText("[" + bind.getName() + "]") : "");
         bindLabel.visible = hasBind;
         bindLabel.setColor(UiTheme.bind);
         invalidate();

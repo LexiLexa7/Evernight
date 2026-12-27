@@ -18,8 +18,10 @@ public class DumpModule extends Module{
     private static final int maxDumpIntervalMs = 2000;
 
     private final SettingGroup general = group("General");
-    private final DoubleSetting dumpInterval = general.add(DoubleSetting.builder("evernight-dump-interval", defaultDumpIntervalMs)
-        .name("Interval, ms")
+    private final DoubleSetting dumpInterval = general.add(DoubleSetting.builder("evernight-dump-interval")
+        .name("Gap, ms")
+        .description("Time between picking up and dropping items.")
+        .defaultValue(defaultDumpIntervalMs)
         .range(defaultDumpIntervalMs, maxDumpIntervalMs)
         .step(50)
         .build());
