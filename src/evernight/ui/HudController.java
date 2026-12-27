@@ -2,20 +2,23 @@ package evernight.ui;
 
 import arc.*;
 import arc.input.*;
+import arc.scene.Element;
 import arc.scene.event.*;
 import arc.scene.ui.*;
+import arc.scene.ui.layout.Cell;
+import arc.scene.ui.layout.Table;
+import arc.scene.ui.layout.WidgetGroup;
+import arc.struct.Seq;
 import evernight.modules.api.Category;
 import evernight.modules.api.Module;
 import evernight.modules.api.ModuleManager;
 import mindustry.Vars;
+import mindustry.game.EventType.DisposeEvent;
 import mindustry.game.EventType.Trigger;
-import mindustry.ui.Styles;
 
 public class HudController{
     private static final String menuBindName = "evernight_menu";
     private static final String menuBindCategory = "evernight";
-    private static final float titleCloseSize = 34f;
-
     private final ModuleManager modules;
     private final KeyBind menuBind;
     private boolean installed;
@@ -40,35 +43,90 @@ public class HudController{
 
         installed = true;
         gui = buildGui();
+        installWatermark();
         Events.run(Trigger.update, this::update);
+        Events.on(DisposeEvent.class, event -> UiBlur.dispose());
     }
 
     private Dialog buildGui(){
-        Dialog dialog = new Dialog("Evernight", Styles.defaultDialog);
-        dialog.setMovable(true);
-        dialog.setKeepWithinStage(true);
-        dialog.setFillParent(false);
-        dialog.titleTable.button("X", Styles.grayt, () -> dialog.hide(null)).size(titleCloseSize).padLeft(8f);
+        Dialog dialog = new Dialog("", UiTheme.dialogStyle()){
+            @Override
+            public void pack(){
+                setSize(Core.scene.root.getWidth(), Core.scene.root.getHeight());
+                validate();
+            }
 
+            @Override
+            public void draw(){
+                UiTheme.drawBackdrop(parentAlpha * color.a);
+                super.draw();
+            }
+        };
+        UiTheme.styleMenuDialog(dialog);
+
+        MenuLayer layer = new MenuLayer();
         for(Category category : Category.values()){
-            dialog.cont.add(new CategoryWindow(category, modules, this::openSettings))
-                .width(CategoryWindow.columnWidth).top().pad(4f);
+            layer.addPanel(new CategoryWindow(category, modules, this::openSettings));
         }
+        ScrollPane pane = new ScrollPane(layer, UiTheme.scrollPaneStyle());
+        pane.setScrollbarsOnTop(true);
+        pane.setOverscroll(false, false);
+        pane.setFlickScroll(false);
+        dialog.cont.add(pane).grow();
 
-        dialog.closeOnBack();
+        dialog.addCaptureListener(new InputListener(){
+            @Override
+            public boolean keyDown(InputEvent event, KeyCode key){
+                if(key != KeyCode.escape && key != KeyCode.back) return false;
+
+                event.cancel();
+                closeGui();
+                return true;
+            }
+        });
         return dialog;
     }
 
-    public void openSettings(Module module){
-        if(module == null) return;
+    private void installWatermark(){
+        Element marker = Vars.ui.hudGroup.find("overlaymarker");
+        if(!(marker instanceof Table overlay)) return;
+        Element waves = overlay.find("waves/editor");
+        if(waves == null) return;
+        Cell<?> wavesCell = overlay.getCell(waves);
+        if(wavesCell == null) return;
 
-        if(settingsWindow != null){
-            settingsWindow.hide(null);
+        var mod = Vars.mods.getMod("evernight");
+        Table watermark = new Table();
+        watermark.name = "evernight-watermark";
+
+        Label name = new Label("Evernight", UiTheme.labelStyle(UiTheme.primary));
+        name.setFontScale(UiTheme.watermarkFontScale);
+        watermark.add(name).left().expandX();
+        if(mod != null && mod.meta.version != null){
+            Label version = new Label("v" + mod.meta.version, UiTheme.labelStyle(UiTheme.grayWhite));
+            version.setFontScale(UiTheme.watermarkFontScale);
+            watermark.add(version).right().padLeft(UiTheme.bindGap);
         }
 
-        settingsWindow = new ModuleSettingsWindow(module);
-        settingsWindow.show();
-        settingsWindow.toFront();
+        Table topLeft = new Table().top().left();
+        topLeft.collapser(watermark, Vars.ui.hudfrag::shown)
+            .growX().padLeft(UiTheme.rowPadding).padRight(UiTheme.rowPadding).row();
+        watermark.touchable = Touchable.disabled;
+        wavesCell.setElement(topLeft);
+        topLeft.add(waves).left();
+    }
+
+    public void openSettings(Module module){
+        if(module == null || settingsWindow != null || !gui.isShown()) return;
+
+        ModuleSettingsWindow window = new ModuleSettingsWindow(module);
+        settingsWindow = window;
+        gui.visible = false;
+        window.hidden(() -> {
+            settingsWindow = null;
+            gui.visible = true;
+        });
+        window.show();
     }
 
     private void update(){
@@ -82,17 +140,75 @@ public class HudController{
             closeGui();
         }else if(!Core.scene.hasDialog() && !gui.isShown()){
             gui.show();
-            gui.toFront();
         }
     }
 
     private void closeGui(){
-        if(settingsWindow != null && settingsWindow.isShown()){
-            settingsWindow.hide(null);
+        if(settingsWindow != null) settingsWindow.hide(null);
+        if(gui.isShown()) gui.hide(null);
+        UiBlur.release();
+    }
+
+    private static class MenuLayer extends WidgetGroup{
+        private final Seq<CategoryWindow> panels = new Seq<>();
+        private int lastColumns;
+
+        MenuLayer(){
+            touchable = Touchable.childrenOnly;
         }
 
-        if(gui != null && gui.isShown()){
-            gui.hide(null);
+        void addPanel(CategoryWindow panel){
+            panels.add(panel);
+            addChild(panel);
+        }
+
+        @Override
+        public float getPrefWidth(){
+            return UiTheme.scl(UiTheme.panelWidth);
+        }
+
+        private int columns(){
+            float width = (parent == null ? Core.scene.getWidth() : parent.getWidth()) - UiTheme.scl(UiTheme.panelBorder);
+            float gap = UiTheme.scl(UiTheme.menuSpacing);
+            int count = (int)((width + gap) / (getPrefWidth() + gap));
+            return Math.max(1, Math.min(panels.size, count));
+        }
+
+        private float rowHeight(int start, int columns){
+            float height = 0f;
+            for(int i = start; i < Math.min(start + columns, panels.size); i++){
+                height = Math.max(height, panels.get(i).getHeight());
+            }
+            return height;
+        }
+
+        @Override
+        public float getPrefHeight(){
+            int cols = columns();
+            float height = UiTheme.scl(UiTheme.menuMargin * 2f);
+            for(int i = 0; i < panels.size; i += cols){
+                if(i > 0) height += UiTheme.scl(UiTheme.menuSpacing);
+                height += rowHeight(i, cols);
+            }
+            return height;
+        }
+
+        @Override
+        public void layout(){
+            int cols = columns();
+            float gap = UiTheme.scl(UiTheme.menuSpacing);
+            float top = getHeight() - UiTheme.scl(UiTheme.menuMargin);
+            for(int start = 0; start < panels.size; start += cols){
+                int count = Math.min(cols, panels.size - start);
+                float left = (getWidth() - count * getPrefWidth() - (count - 1) * gap) / 2f;
+                for(int i = 0; i < count; i++){
+                    CategoryWindow panel = panels.get(start + i);
+                    panel.place(left, top - panel.getHeight(), cols != lastColumns);
+                    left += getPrefWidth() + gap;
+                }
+                top -= rowHeight(start, cols) + gap;
+            }
+            lastColumns = cols;
         }
     }
 }

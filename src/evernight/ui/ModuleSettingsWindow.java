@@ -2,45 +2,58 @@ package evernight.ui;
 
 import arc.*;
 import arc.input.*;
+import arc.scene.Element;
 import arc.scene.event.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
+import arc.struct.Seq;
+import arc.util.Align;
 import evernight.modules.api.BooleanSetting;
 import evernight.modules.api.DoubleSetting;
 import evernight.modules.api.Module;
 import evernight.modules.api.Setting;
 import evernight.modules.api.SettingGroup;
 import evernight.modules.api.StringSetting;
-import mindustry.graphics.Pal;
-import mindustry.ui.Styles;
 
 public class ModuleSettingsWindow extends Dialog{
-    private static final float windowWidth = 420f;
+    private static final float windowWidth = 380f;
     private static final float screenMargin = 60f;
-    private static final float minWindowWidth = 280f;
-    private static final float sliderMinWidth = 150f;
     private static final float valueMinWidth = 52f;
-    private static final float closeSize = 34f;
     private static final float bindHeight = 46f;
-
     private final Module module;
-    private TextButton bindButton;
+    private final BindRow bindRow;
     private boolean listening;
+    private final Seq<Cell<?>> widthCells = new Seq<>();
+    private ScrollPane contentPane;
+    private Cell<?> contentCell;
 
     public ModuleSettingsWindow(Module module){
-        super(module.name(), Styles.defaultDialog);
+        super(module.name(), UiTheme.dialogStyle());
         this.module = module;
 
-        setMovable(true);
-        setKeepWithinStage(true);
-        setFillParent(false);
-        titleTable.button("X", Styles.grayt, () -> hide(null)).size(closeSize).padLeft(8f);
+        UiTheme.styleDialogHeader(this, () -> hide(null));
 
         buildContent();
+        bindRow = new BindRow(this::startListening);
+        buttons.setBackground(UiTheme.solid(UiTheme.hintContrast));
+        buttons.add(bindRow).growX().height(bindHeight);
+        refreshBindText();
+
+        resizedShown(this::fitContent);
 
         addCaptureListener(new InputListener(){
             @Override
             public boolean keyDown(InputEvent event, KeyCode key){
+                if(Core.scene.getKeyboardFocus() instanceof TextField field && field.userObject instanceof NumberRow numberRow){
+                    if(key == KeyCode.escape || key == KeyCode.enter){
+                        numberRow.finishEdit(key != KeyCode.escape);
+                        Core.scene.setKeyboardFocus(ModuleSettingsWindow.this);
+                        event.cancel();
+                        return true;
+                    }
+                    return false;
+                }
+
                 if(listening){
                     event.cancel();
 
@@ -64,65 +77,129 @@ public class ModuleSettingsWindow extends Dialog{
         });
     }
 
+    @Override
+    public void draw(){
+        UiTheme.drawBackdrop(parentAlpha * color.a);
+        super.draw();
+    }
+
+    @Override
+    protected void drawBackground(float x, float y){
+        float alpha = parentAlpha * color.a;
+        UiBlur.draw(x, y, getWidth(), getHeight(), alpha);
+        UiTheme.fill(x, y, getWidth(), getHeight(), UiTheme.background, alpha);
+    }
+
     private float contentWidth(){
-        float screenWidth = Core.graphics.getWidth() / Scl.scl();
-        return Math.max(minWindowWidth, Math.min(windowWidth, screenWidth - screenMargin));
+        float screenWidth = (Core.scene.getWidth() - Core.scene.marginLeft - Core.scene.marginRight) / Scl.scl();
+        return Math.max(0f, Math.min(windowWidth, screenWidth - screenMargin));
     }
 
     private void buildContent(){
         float width = contentWidth();
-        boolean any = false;
 
+        Table groups = new Table();
+        groups.top().left();
+        boolean any = false;
         for(SettingGroup group : module.groups()){
             if(group.settings().size == 0) continue;
 
             any = true;
-            cont.add(group.name()).left().color(Pal.accent).padTop(8f).padBottom(2f).row();
+            Table settings = new Table();
+            settings.left().top();
+            settings.defaults().growX();
 
             for(Setting<?> setting : group.settings()){
-                Table block = new Table();
-                block.left();
-                buildSetting(block, setting, width);
-                cont.add(block).width(width).left().padTop(4f).padBottom(4f).row();
+                addSetting(settings, setting);
             }
+
+            Table block = new Table(UiTheme.settingsGradient());
+            block.image(UiTheme.solid(UiTheme.header)).width(UiTheme.panelBorder).growY().touchable(Touchable.disabled);
+            block.add(settings).grow().padLeft(UiTheme.contentInset);
+
+            Collapser collapser = new Collapser(block, false).setDuration(UiTheme.groupAnimationDuration);
+            Table groupHeader = new Table(UiTheme.solid(UiTheme.hintContrast));
+            groupHeader.touchable = Touchable.enabled;
+            Label name = new Label(group.name(), UiTheme.labelStyle(UiTheme.disabledText));
+            name.setFontScale(UiTheme.settingFontScale);
+            name.touchable = Touchable.disabled;
+            Label indicator = new Label("-", UiTheme.labelStyle(UiTheme.header));
+            indicator.setFontScale(UiTheme.settingFontScale);
+            indicator.touchable = Touchable.disabled;
+            name.setAlignment(Align.left);
+            name.setEllipsis(true);
+            groupHeader.add(name).growX().minWidth(0f).left().padLeft(UiTheme.textInset);
+            indicator.setAlignment(Align.right);
+            groupHeader.add(indicator).right().padRight(UiTheme.rowPadding);
+            groupHeader.addListener(new InputListener(){
+                @Override
+                public boolean touchDown(InputEvent event, float x, float y, int pointer, KeyCode button){
+                    if(button != KeyCode.mouseLeft) return false;
+
+                    boolean collapsed = !collapser.isCollapsed();
+                    collapser.setCollapsed(collapsed);
+                    indicator.setText(collapsed ? "+" : "-");
+                    event.cancel();
+                    return true;
+                }
+            });
+
+            Cell<Table> headerCell = groups.add(groupHeader).width(width).height(UiTheme.rowHeight);
+            widthCells.add(headerCell);
+            headerCell.row();
+
+            Cell<Collapser> collapserCell = groups.add(collapser).width(width).padBottom(UiTheme.contentSpacing);
+            widthCells.add(collapserCell);
+            collapserCell.row();
         }
 
         if(!any){
-            cont.add("[gray]This module has no settings").width(width).center().pad(8f).row();
+            groups.add("This module has no settings", UiTheme.labelStyle(UiTheme.grayWhite), UiTheme.descriptionFontScale)
+                .growX().height(UiTheme.rowHeight).labelAlign(Align.left).wrap().padLeft(UiTheme.textInset).row();
         }
 
-        cont.row();
-        cont.check("Toggle on leave", module.isToggleOnLeave(), value -> module.setToggleOnLeave(value))
-            .left().padTop(8f).padBottom(4f).row();
-
-        bindButton = buttons.button("", Styles.grayt, this::startListening).growX().height(bindHeight).pad(4f).get();
-        refreshBindText();
+        contentPane = new ScrollPane(groups, UiTheme.scrollPaneStyle());
+        contentPane.setFadeScrollBars(false);
+        contentPane.setScrollbarsOnTop(true);
+        contentPane.setScrollingDisabled(true, false);
+        contentPane.setOverscroll(false, false);
+        contentCell = cont.add(contentPane).width(width).growY();
+        widthCells.add(contentCell);
+        contentCell.row();
+        cont.add(new BoolRow(module.toggleOnLeaveSetting())).growX().height(UiTheme.rowHeight)
+            .padLeft(UiTheme.panelBorder + UiTheme.contentInset).row();
     }
 
-    private void buildSetting(Table block, Setting<?> setting, float width){
+    private void fitContent(){
+        float availableHeight = (Core.scene.getHeight() - Core.scene.marginTop - Core.scene.marginBottom) / Scl.scl()
+            - UiTheme.panelHeaderHeight - UiTheme.rowHeight - bindHeight;
+        float width = contentWidth();
+        for(Cell<?> cell : widthCells){
+            cell.width(width);
+        }
+        contentPane.getWidget().invalidateHierarchy();
+        contentCell.height(Math.min(contentPane.getPrefHeight() / Scl.scl(), Math.max(0f, availableHeight)));
+        cont.invalidateHierarchy();
+        pack();
+    }
+
+    private void addSetting(Table settings, Setting<?> setting){
+        Element row;
         if(setting instanceof BooleanSetting bool){
-            block.check(bool.name(), bool.get(), value -> bool.set(value)).left().pad(4f);
-            addDescription(block, setting, width, 1);
+            row = new BoolRow(bool);
         }else if(setting instanceof DoubleSetting number){
-            block.add(number.name()).left().padRight(8f);
-            block.slider((float)number.minValue(), (float)number.maxValue(), (float)number.stepValue(), number.floatValue(),
-                value -> number.set((double)value)).growX().minWidth(sliderMinWidth);
-            block.label(() -> number.displayValue()).right().minWidth(valueMinWidth).padLeft(8f);
-            addDescription(block, setting, width, 3);
+            row = new NumberRow(number, valueMinWidth);
         }else if(setting instanceof StringSetting text){
-            int maxLength = text.maxLength() > 0 ? text.maxLength() : Integer.MAX_VALUE;
-            block.add(text.name()).left().padBottom(2f);
-            block.row();
-            block.field(text.get(), value -> text.set(value == null ? "" : value)).growX().maxTextLength(maxLength);
-            addDescription(block, setting, width, 1);
+            row = new StringRow(text);
+        }else{
+            return;
         }
-    }
 
-    private void addDescription(Table block, Setting<?> setting, float width, int colspan){
-        if(setting.description().isEmpty()) return;
-
-        block.row();
-        block.add("[gray]" + setting.description()).left().width(width).wrap().padTop(2f).colspan(colspan);
+        settings.add(row).height(UiTheme.rowHeight).row();
+        if(!setting.description().isEmpty()){
+            settings.add(setting.description(), UiTheme.labelStyle(UiTheme.grayWhite), UiTheme.descriptionFontScale)
+                .wrap().left().labelAlign(Align.left).pad(0f, UiTheme.rowPadding, UiTheme.contentSpacing, UiTheme.rowPadding).row();
+        }
     }
 
     private void startListening(){
@@ -145,14 +222,12 @@ public class ModuleSettingsWindow extends Dialog{
     }
 
     private void refreshBindText(){
-        if(bindButton == null) return;
-
         if(listening){
-            bindButton.setText("Press a key... (Escape to clear)");
+            bindRow.setValue("Press a key");
             return;
         }
 
         KeyCode key = module.bind();
-        bindButton.setText(key == null || key == KeyCode.unset ? "Bind: None" : "Bind: " + key.getName());
+        bindRow.setValue(key == KeyCode.unset ? "None" : "[" + key.getName() + "]");
     }
 }
