@@ -9,7 +9,7 @@ import mindustry.type.UnitType;
 
 public final class UnitSpawnerModule extends SpawnerModule<UnitType>{
     public UnitSpawnerModule(){
-        super("Unit Spawner", "Spawn selected units at the cursor in single player.",
+        super("Unit Spawner", "Spawn selected units at the cursor in single player or as host.",
             UnitListSetting.builder("evernight-unit-spawner")
                 .name("Units")
                 .description("Choose units in spawn order. Search by name or ID.")
@@ -22,6 +22,6 @@ public final class UnitSpawnerModule extends SpawnerModule<UnitType>{
             if(Vars.ui != null) Vars.ui.showInfoFade("Cannot spawn " + type.localizedName + " here.");
             return;
         }
-        type.spawn(owner.team, x, y, owner.angleTo(x, y));
+        type.spawn(owner.team, x, y, owner.angleTo(x, y), Units::notifyUnitSpawn);
     }
 }

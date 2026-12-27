@@ -37,7 +37,7 @@ abstract class SpawnerModule<T extends Content> extends Module{
             .build());
         spawn.add(KeybindSetting.builder(prefix + "trigger")
             .name("Trigger")
-            .description("Press this key or mouse button over the map to spawn. Single player only.")
+            .description("Press this key or mouse button over the map to spawn in single player or as host.")
             .defaultValue(KeyCode.mouseLeft)
             .action(this::trigger)
             .build());
@@ -57,7 +57,7 @@ abstract class SpawnerModule<T extends Content> extends Module{
 
     private boolean ready(){
         return isEnabled() && Vars.state != null && Vars.state.isGame() && !Vars.state.isPaused()
-            && Vars.net != null && !Vars.net.active() && Vars.player != null && !Vars.player.dead()
+            && Vars.net != null && !Vars.net.client() && Vars.player != null && !Vars.player.dead()
             && Core.scene != null && !Core.scene.hasMouse() && !Core.scene.hasDialog() && !Core.scene.hasField();
     }
 
